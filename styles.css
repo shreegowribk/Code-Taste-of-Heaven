@@ -58,6 +58,7 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+  touch-action: manipulation;
 }
 
 button {
@@ -1695,7 +1696,7 @@ body.auth-locked .otp-gate-overlay {
   justify-content: center;
   padding: 1.5rem 1rem;
   background: radial-gradient(circle at top right, rgba(214, 164, 86, 0.14), transparent 55%),
-    var(--bg-dark);
+    var(--bg-espresso);
 }
 
 .otp-gate-card {
@@ -1716,7 +1717,7 @@ body.auth-locked .otp-gate-overlay {
 
 .otp-gate-title {
   margin: 0;
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   font-size: 1.75rem;
   line-height: 1.15;
   color: var(--text-light);
@@ -2250,11 +2251,110 @@ body.auth-locked .otp-gate-overlay {
   .info-grid {
     grid-template-columns: 1fr;
   }
+
+  .menu-grid {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.15rem;
+  }
 }
 
 @media (max-width: 640px) {
+  .container {
+    width: min(1240px, calc(100% - 1.5rem));
+  }
+
+  /* Prevent automatic viewport zoom on iOS/Android form focus */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  .otp-code-input {
+    font-size: 1.35rem !important;
+  }
+
+  .header-inner {
+    height: auto;
+    min-height: 64px;
+    padding-block: 0.6rem;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    gap: 0.55rem;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+
+  .brand-name {
+    font-size: 1.12rem;
+  }
+
+  .brand-tag {
+    font-size: 0.58rem;
+    letter-spacing: 0.12em;
+  }
+
+  .header-actions {
+    gap: 0.45rem;
+    margin-left: auto;
+  }
+
   .fulfillment-pill {
     display: none;
+  }
+
+  .customer-account-btn {
+    padding: 0.46rem 0.72rem;
+    font-size: 0.78rem;
+  }
+
+  .cart-btn {
+    padding: 0.46rem 0.75rem;
+    font-size: 0.8rem;
+    gap: 0.42rem;
+  }
+
+  .otp-gate-card {
+    padding: 1.45rem 1.15rem;
+    border-radius: var(--radius-md);
+  }
+
+  .otp-gate-title {
+    font-size: 1.48rem;
+  }
+
+  .hero {
+    min-height: auto;
+    padding-block: 2.5rem 2.25rem;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.15rem, 9.5vw, 2.9rem);
+  }
+
+  .hero-lead {
+    font-size: 0.96rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero-ctas {
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .hero-ctas .btn-primary,
+  .hero-ctas .btn-secondary {
+    width: 100%;
+    min-height: 46px;
   }
 
   .hero-highlights {
@@ -2262,16 +2362,137 @@ body.auth-locked .otp-gate-overlay {
     gap: 0.75rem;
   }
 
+  .menu-section,
+  .visit-section {
+    padding-block: 2.75rem;
+  }
+
+  .category-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 0.25rem;
+    margin-inline: -0.25rem;
+    padding-inline: 0.25rem;
+  }
+
+  .category-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .category-tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 0.52rem 0.95rem;
+    font-size: 0.84rem;
+  }
+
+  .filter-toolbar {
+    padding: 0.75rem;
+    gap: 0.65rem;
+  }
+
+  .search-box {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .sort-select {
+    width: 100%;
+    min-height: 42px;
+  }
+
+  .menu-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .menu-card:hover {
+    transform: none;
+  }
+
+  .card-actions {
+    gap: 0.55rem;
+  }
+
+  .btn-customize,
+  .btn-add-quick,
+  .btn-loc {
+    min-height: 42px;
+  }
+
+  .drawer-header,
+  .drawer-body {
+    padding-inline: 1rem;
+  }
+
+  .drawer-footer {
+    padding: 0.85rem 1rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .location-actions-row {
+    flex-direction: column;
+  }
+
+  .map-canvas {
+    height: 230px;
+  }
+
+  .map-search-row button {
+    min-height: 42px;
+  }
+
+  .modal {
+    padding: 0.65rem;
+    align-items: flex-end;
+  }
+
+  .modal-card {
+    padding: 1.15rem 1rem calc(1.15rem + env(safe-area-inset-bottom, 0px));
+    max-height: 92dvh;
+    border-radius: var(--radius-md);
+  }
+
+  .modal-header h3 {
+    font-size: 1.4rem;
+  }
+
+  .status-steps {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.4rem;
+  }
+
+  .tip-options {
+    gap: 0.3rem;
+  }
+
+  .tip-btn {
+    min-height: 40px;
+  }
+
+  .site-footer {
+    padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .toast {
+    bottom: calc(4.85rem + env(safe-area-inset-bottom, 0px));
+    width: calc(100% - 2rem);
+    max-width: 400px;
+    text-align: center;
+    border-radius: var(--radius-md);
+  }
+
   .mobile-cart-bar {
     position: fixed;
-    bottom: 0.85rem;
-    left: 1rem;
-    right: 1rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    left: 0.75rem;
+    right: 0.75rem;
     z-index: 45;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.85rem 1.15rem;
+    padding: 0.9rem 1.15rem;
     border-radius: 999px;
     background: var(--gold);
     color: var(--bg-espresso);
@@ -2280,6 +2501,12 @@ body.auth-locked .otp-gate-overlay {
   }
 
   .mobile-cart-bar.hidden {
+    display: none;
+  }
+}
+
+@media (max-width: 390px) {
+  .brand-tag {
     display: none;
   }
 }
