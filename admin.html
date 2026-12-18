@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Admin Portal — Code Taste of Heaven</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="/admin" class="brand" aria-label="Code Taste of Heaven Admin Portal">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 3c2.5 3.5 5 6.5 5 10a5 5 0 1 1-10 0c0-3.5 2.5-6.5 5-10Z" />
+              <path d="M8 21h8" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">Code Taste of Heaven</span>
+            <span class="brand-tag">Private Kitchen Admin</span>
+          </span>
+        </a>
+
+        <div class="header-actions">
+          <span class="live-status-pill" id="adminLivePill" style="display: none;">
+            <span class="live-dot"></span> Live
+          </span>
+          <button type="button" class="admin-mini-btn" id="adminSoundToggleBtn" style="display: none; padding: 0.45rem 0.75rem;">
+            Sound: ON
+          </button>
+          <button type="button" class="admin-mini-btn" id="adminNotifyBtn" style="display: none; padding: 0.45rem 0.75rem;">
+            Desktop Alerts
+          </button>
+          <a href="/" class="btn-secondary" style="padding: 0.48rem 0.95rem; font-size: 0.84rem;">
+            View Storefront
+          </a>
+          <button type="button" class="admin-mini-btn" id="adminSignOutBtn" style="display: none; padding: 0.5rem 0.9rem;">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="admin-page-main">
+      <div class="container">
+        <!-- Sign In View -->
+        <section id="adminLoginView" class="admin-login-shell">
+          <div class="modal-card admin-login-card" style="margin-inline: auto;">
+            <div class="modal-header" style="margin-bottom: 1.25rem;">
+              <div>
+                <span class="eyebrow" style="margin-bottom: 0.25rem;">Restricted Access</span>
+                <h1 style="font-family: var(--font-display); font-size: 2rem;">Admin Sign In</h1>
+              </div>
+            </div>
+
+            <form id="adminLoginForm" style="display: flex; flex-direction: column; gap: 0.95rem;">
+              <div class="field">
+                <label for="adminUserId">User ID *</label>
+                <input type="text" id="adminUserId" required autocomplete="username" placeholder="Enter Admin User ID" />
+              </div>
+
+              <div class="field">
+                <label for="adminPassword">Password *</label>
+                <div class="password-wrap">
+                  <input
+                    type="password"
+                    id="adminPassword"
+                    required
+                    autocomplete="current-password"
+                    placeholder="Enter Admin Password"
+                  />
+                  <button type="button" class="password-toggle-btn" id="toggleAdminPasswordBtn">Show</button>
+                </div>
+              </div>
+
+              <p class="admin-login-error" id="adminLoginError" role="alert"></p>
+
+              <button type="submit" class="btn-primary" style="width: 100%;">Sign In to Kitchen Portal</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- Authenticated Admin Dashboard View -->
+        <section id="adminDashboardView" style="display: none;">
+          <div id="newOrderAlertBanner" class="order-alert-banner" style="display: none;" role="alert">
+            <div class="order-alert-copy">
+              <strong id="newOrderAlertTitle">New Order Received!</strong>
+              <span id="newOrderAlertDetails"></span>
+            </div>
+            <div class="order-alert-actions">
+              <a
+                href="#"
+                target="_blank"
+                rel="noopener"
+                class="admin-mini-btn"
+                id="waAlertBannerLink"
+                style="padding: 0.45rem 0.85rem; border-color: rgba(123, 214, 150, 0.5); color: #7bd696;"
+              >
+                Send to WhatsApp
+              </a>
+              <button type="button" class="btn-primary" id="viewAlertOrderBtn" style="padding: 0.45rem 1rem; font-size: 0.84rem;">
+                View Order
+              </button>
+              <button type="button" class="admin-mini-btn" id="dismissAlertBannerBtn" style="padding: 0.45rem 0.75rem;">
+                Dismiss
+              </button>
+            </div>
+          </div>
+
+          <div class="admin-tabs" role="tablist">
+            <button type="button" class="category-tab active" data-admin-tab="menu" id="adminTabMenuBtn">Menu Studio</button>
+            <button type="button" class="category-tab" data-admin-tab="orders" id="adminTabOrdersBtn">
+              Live Orders <span class="admin-tab-count" id="adminOrdersCount">0</span>
+            </button>
+            <button type="button" class="category-tab" data-admin-tab="account" id="adminTabAccountBtn">Payments, Alerts &amp; Account</button>
+          </div>
+
+          <!-- Menu Studio Tab -->
+          <div id="adminTabMenu" class="admin-tab-panel">
+            <p class="admin-subtitle" style="margin-top: 0;">
+              Add, customize, hide, or remove dishes. Customers only see dishes marked <strong>Visible</strong> on the storefront.
+            </p>
+
+            <div class="admin-layout">
+              <form id="adminDishForm" class="admin-form-panel">
+                <div class="admin-panel-head">
+                  <h4 id="adminFormTitle">Add New Dish</h4>
+                  <button type="button" class="btn-link" id="adminCancelEditBtn" style="display: none;">Cancel Edit</button>
+                </div>
+
+                <div class="admin-grid-3">
+                  <div class="field">
+                    <label for="adminDishName">Dish Name *</label>
+                    <input type="text" id="adminDishName" required placeholder="e.g., Paneer Tikka" />
+                  </div>
+                  <div class="field">
+                    <label for="adminDishCategory">Category *</label>
+                    <select id="adminDishCategory" required></select>
+                  </div>
+                  <div class="field">
+                    <label for="adminDishPrice">Price (₹) *</label>
+                    <input type="number" id="adminDishPrice" required min="1" step="1" placeholder="160" />
+                  </div>
+                </div>
+
+                <div class="admin-grid-2">
+                  <div class="field">
+                    <label for="adminImagePreset">Photo Preset</label>
+                    <select id="adminImagePreset"></select>
+                  </div>
+                  <div class="field">
+                    <label for="adminImageUrl">Dish Photo URL / Upload (Optional)</label>
+                    <div style="display: flex; gap: 0.4rem;">
+                      <input type="text" id="adminImageUrl" placeholder="./assets/images/dish-name.jpg" style="flex: 1; min-width: 0;" />
+                      <label class="btn-upload" title="Upload image file">
+                        Upload
+                        <input type="file" id="adminImageFile" accept="image/*" hidden />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label>Dietary &amp; Feature Tags</label>
+                  <div class="admin-tags-grid" id="adminTagsGrid"></div>
+                </div>
+
+                <div class="admin-grid-2">
+                  <div class="field">
+                    <label for="adminSpiceLabel">Option Group Label</label>
+                    <input type="text" id="adminSpiceLabel" placeholder="Spice Level / Preparation" />
+                  </div>
+                  <div class="field">
+                    <label for="adminSpiceLevels">Choices (comma-separated)</label>
+                    <input type="text" id="adminSpiceLevels" placeholder="Mild, Medium, Spicy" />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <div class="admin-panel-head" style="margin-bottom: 0.25rem;">
+                    <label style="margin: 0;">Chef's Add-Ons (Optional)</label>
+                    <button type="button" class="btn-link" id="adminAddAddonBtn">+ Add Option</button>
+                  </div>
+                  <div id="adminAddonsContainer" class="admin-addons-list"></div>
+                </div>
+
+                <label class="admin-visibility-toggle">
+                  <input type="checkbox" id="adminDishVisible" checked />
+                  <span>Visible to customers on the live menu</span>
+                </label>
+
+                <button type="submit" class="btn-primary" id="adminSaveDishBtn" style="width: 100%;">
+                  Add Dish to Menu
+                </button>
+              </form>
+
+              <div class="admin-inventory-panel">
+                <div class="admin-panel-head">
+                  <h4>Menu Inventory</h4>
+                  <span class="admin-stats-pill" id="adminInventoryStats">0 dishes</span>
+                </div>
+
+                <div id="adminInventoryList" class="admin-inventory-list" style="max-height: 580px;"></div>
+
+                <div class="admin-tools-bar">
+                  <button type="button" class="btn-secondary admin-tool-btn" id="adminExportBtn">Export JSON</button>
+                  <label class="btn-secondary admin-tool-btn" style="cursor: pointer;">
+                    Import JSON
+                    <input type="file" id="adminImportFile" accept="application/json,.json" hidden />
+                  </label>
+                  <button type="button" class="btn-danger-outline admin-tool-btn" id="adminClearAllBtn">Clear All</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Orders Tab -->
+          <div id="adminTabOrders" class="admin-tab-panel" style="display: none;">
+            <div class="admin-panel-head" style="margin-bottom: 0.9rem;">
+              <p class="admin-subtitle" style="margin: 0;">
+                Track incoming kitchen orders and update preparation status in real time.
+              </p>
+              <button type="button" class="admin-mini-btn" id="refreshOrdersBtn" style="padding: 0.45rem 0.9rem;">
+                Refresh Orders
+              </button>
+            </div>
+            <div id="adminOrdersList" class="admin-orders-list" style="max-height: none;"></div>
+          </div>
+
+          <!-- WhatsApp Alerts & Account Tab -->
+          <div id="adminTabAccount" class="admin-tab-panel" style="display: none;">
+            <div class="admin-layout">
+              <form id="adminWhatsappForm" class="admin-form-panel">
+                <div class="admin-panel-head">
+                  <h4>Automatic WhatsApp Order Alerts</h4>
+                  <span class="admin-stats-pill" id="waStatusPill">Inactive</span>
+                </div>
+
+                <label class="admin-visibility-toggle">
+                  <input type="checkbox" id="waEnabled" />
+                  <span>Send automatic WhatsApp message on every new order</span>
+                </label>
+
+                <div class="admin-grid-2">
+                  <div class="field">
+                    <label for="waPhone">Your WhatsApp Number (with country code) *</label>
+                    <input type="text" id="waPhone" required placeholder="919148946374" />
+                  </div>
+                  <div class="field">
+                    <label for="waProvider">WhatsApp Gateway Provider</label>
+                    <select id="waProvider">
+                      <option value="callmebot">CallMeBot (Free Personal WhatsApp)</option>
+                      <option value="meta">Meta WhatsApp Cloud API</option>
+                      <option value="webhook">Custom Webhook (Twilio / n8n / Zapier)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div id="waCallmebotGroup" class="field">
+                  <label for="waCallmebotKey">CallMeBot API Key</label>
+                  <input type="password" id="waCallmebotKey" placeholder="Paste API key (leave blank to keep saved)" />
+                  <small style="color: var(--text-muted-light); font-size: 0.76rem; line-height: 1.4;">
+                    To get a free key: save <strong>+34 644 71 81 99</strong> on WhatsApp and send
+                    <code>I allow callmebot to send me messages</code>.
+                  </small>
+                </div>
+
+                <div id="waMetaGroup" style="display: none; flex-direction: column; gap: 0.7rem;">
+                  <div class="field">
+                    <label for="waMetaPhoneId">Meta Phone Number ID</label>
+                    <input type="text" id="waMetaPhoneId" placeholder="e.g. 104512345678901" />
+                  </div>
+                  <div class="field">
+                    <label for="waMetaToken">Meta Permanent Access Token</label>
+                    <input type="password" id="waMetaToken" placeholder="Paste token (leave blank to keep saved)" />
+                  </div>
+                </div>
+
+                <div id="waWebhookGroup" class="field" style="display: none;">
+                  <label for="waWebhookUrl">Webhook POST URL</label>
+                  <input type="url" id="waWebhookUrl" placeholder="https://your-webhook-url.example/whatsapp" />
+                </div>
+
+                <p class="admin-login-error" id="waMsg" style="margin: 0;"></p>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 0.6rem;">
+                  <button type="submit" class="btn-primary" style="flex: 1;">Save WhatsApp Settings</button>
+                  <button type="button" class="btn-secondary" id="waTestBtn">Send Test Alert</button>
+                </div>
+              </form>
+
+              <form id="adminSmsForm" class="admin-form-panel">
+                <div class="admin-panel-head">
+                  <h4>Customer Login SMS OTP Gateway</h4>
+                  <span class="admin-stats-pill" id="smsStatusPill">Inactive</span>
+                </div>
+
+                <label class="admin-visibility-toggle">
+                  <input type="checkbox" id="smsEnabled" />
+                  <span>Send fresh login OTP to customer mobile via SMS</span>
+                </label>
+
+                <div class="admin-grid-2">
+                  <div class="field">
+                    <label for="smsProvider">SMS OTP Provider</label>
+                    <select id="smsProvider">
+                      <option value="fast2sms">Fast2SMS (India)</option>
+                      <option value="twilio">Twilio SMS</option>
+                      <option value="msg91">MSG91 OTP</option>
+                      <option value="webhook">Custom SMS Webhook</option>
+                    </select>
+                  </div>
+                  <div class="field" id="smsFast2smsRouteGroup">
+                    <label for="smsFast2smsRoute">Fast2SMS Route</label>
+                    <select id="smsFast2smsRoute">
+                      <option value="otp">OTP Route</option>
+                      <option value="q">Quick Transactional (No DLT)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div id="smsFast2smsGroup" class="field">
+                  <label for="smsFast2smsKey">Fast2SMS Authorization API Key</label>
+                  <input type="password" id="smsFast2smsKey" placeholder="Paste Fast2SMS API key (leave blank to keep saved)" />
+                  <small style="color: var(--text-muted-light); font-size: 0.76rem; line-height: 1.4;">
+                    Get your key from Fast2SMS Dashboard &rarr; <strong>Dev API</strong> &rarr; <strong>API Authorization Key</strong>.
+                    Use <strong>Quick Transactional (No DLT)</strong> for immediate OTP SMS.
+                  </small>
+                </div>
+
+                <div id="smsTwilioGroup" style="display: none; flex-direction: column; gap: 0.7rem;">
+                  <div class="admin-grid-2">
+                    <div class="field">
+                      <label for="smsTwilioSid">Twilio Account SID</label>
+                      <input type="text" id="smsTwilioSid" placeholder="ACxxxxxxxxxxxxxxxx" />
+                    </div>
+                    <div class="field">
+                      <label for="smsTwilioFrom">Twilio From Number</label>
+                      <input type="text" id="smsTwilioFrom" placeholder="+15005550006" />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="smsTwilioToken">Twilio Auth Token</label>
+                    <input type="password" id="smsTwilioToken" placeholder="Paste Auth Token (leave blank to keep saved)" />
+                  </div>
+                </div>
+
+                <div id="smsMsg91Group" style="display: none; flex-direction: column; gap: 0.7rem;">
+                  <div class="field">
+                    <label for="smsMsg91TemplateId">MSG91 Template ID</label>
+                    <input type="text" id="smsMsg91TemplateId" placeholder="Template ID" />
+                  </div>
+                  <div class="field">
+                    <label for="smsMsg91Key">MSG91 Auth Key</label>
+                    <input type="password" id="smsMsg91Key" placeholder="Paste Auth Key (leave blank to keep saved)" />
+                  </div>
+                </div>
+
+                <div id="smsWebhookGroup" class="field" style="display: none;">
+                  <label for="smsWebhookUrl">SMS Webhook POST URL</label>
+                  <input type="url" id="smsWebhookUrl" placeholder="https://your-sms-webhook.example/send" />
+                </div>
+
+                <div class="field">
+                  <label for="smsTestPhone">Test SMS Mobile Number (10-digit)</label>
+                  <input type="tel" id="smsTestPhone" placeholder="9148946374" />
+                </div>
+
+                <p class="admin-login-error" id="smsMsg" style="margin: 0;"></p>
+
+                <div style="display: flex; flex-wrap: wrap; gap: 0.6rem;">
+                  <button type="submit" class="btn-primary" style="flex: 1;">Save SMS Settings</button>
+                  <button type="button" class="btn-secondary" id="smsTestBtn">Send Test OTP SMS</button>
+                </div>
+              </form>
+
+              <form id="adminPaymentForm" class="admin-form-panel">
+                <div class="admin-panel-head">
+                  <h4>Payment Methods &amp; UPI</h4>
+                  <span class="admin-stats-pill" id="payStatusPill">Active</span>
+                </div>
+
+                <label class="admin-visibility-toggle">
+                  <input type="checkbox" id="payUpiEnabled" checked />
+                  <span>Accept UPI / QR Pay (GPay, PhonePe, Paytm)</span>
+                </label>
+
+                <div class="admin-grid-2">
+                  <div class="field">
+                    <label for="payUpiId">Your GPay / PhonePe UPI ID (VPA)</label>
+                    <input type="text" id="payUpiId" placeholder="e.g., 9148946374@ybl or name@okicici" />
+                  </div>
+                  <div class="field">
+                    <label for="payUpiName">UPI Payee Name</label>
+                    <input type="text" id="payUpiName" placeholder="Code Taste of Heaven" />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="payQrImageUrl">Or Upload Your PhonePe / GPay QR Image (Optional)</label>
+                  <div style="display: flex; gap: 0.4rem;">
+                    <input type="text" id="payQrImageUrl" placeholder="Auto-generated from UPI ID if left blank" style="flex: 1; min-width: 0;" />
+                    <label class="btn-upload" title="Upload QR screenshot">
+                      Upload QR
+                      <input type="file" id="payQrImageFile" accept="image/*" hidden />
+                    </label>
+                    <button type="button" class="admin-mini-btn danger" id="payClearQrBtn" style="padding: 0 0.65rem;">Clear</button>
+                  </div>
+                </div>
+
+                <div id="adminQrPreviewBox" class="qr-preview-wrap" style="display: none;"></div>
+
+                <label class="admin-visibility-toggle">
+                  <input type="checkbox" id="payRequireUtr" />
+                  <span>Require UPI Transaction / UTR ID before placing UPI order</span>
+                </label>
+
+                <label class="admin-visibility-toggle">
+                  <input type="checkbox" id="payCodEnabled" checked />
+                  <span>Accept Cash on Delivery / Takeaway</span>
+                </label>
+
+                <label class="admin-visibility-toggle">
+                  <input type="checkbox" id="payCardEnabled" checked />
+                  <span>Accept Card on Delivery / Pickup</span>
+                </label>
+
+                <p class="admin-login-error" id="payMsg" style="margin: 0;"></p>
+                <button type="submit" class="btn-primary">Save Payment Settings</button>
+              </form>
+
+              <form id="adminPasswordForm" class="admin-form-panel">
+                <h4>Change Admin Password</h4>
+                <div class="field">
+                  <label for="currentAdminPassword">Current Password *</label>
+                  <input type="password" id="currentAdminPassword" required autocomplete="current-password" />
+                </div>
+                <div class="field">
+                  <label for="newAdminPassword">New Password (min 6 chars) *</label>
+                  <input type="password" id="newAdminPassword" required minlength="6" autocomplete="new-password" />
+                </div>
+                <p class="admin-login-error" id="adminPasswordMsg"></p>
+                <button type="submit" class="btn-primary">Update Password</button>
+              </form>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./admin.js"></script>
+  </body>
+</html>

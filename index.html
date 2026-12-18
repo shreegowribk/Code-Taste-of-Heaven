@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Code Taste of Heaven — Cloud Kitchen &amp; Online Ordering</title>
+    <meta
+      name="description"
+      content="Code Taste of Heaven Cloud Kitchen: fresh starters and mains prepared to order for doorstep delivery or takeaway pickup only."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body class="auth-locked">
+    <!-- First-Screen Customer OTP Gate -->
+    <section class="otp-gate-overlay" id="otpGateSection" aria-label="Customer Sign In">
+      <div class="otp-gate-card">
+        <div class="otp-gate-brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 3c2.5 3.5 5 6.5 5 10a5 5 0 1 1-10 0c0-3.5 2.5-6.5 5-10Z" />
+              <path d="M8 21h8" />
+            </svg>
+          </span>
+          <div>
+            <span class="eyebrow" style="margin-bottom: 0.15rem;">Cloud Kitchen · Bengaluru</span>
+            <h1 class="otp-gate-title">Code Taste of Heaven</h1>
+          </div>
+        </div>
+
+        <p class="otp-gate-subtitle" id="otpGateSubtitle">
+          Enter your phone number to receive a fresh one-time passcode (OTP) via SMS and view our menu.
+        </p>
+
+        <form id="otpPhoneForm" class="otp-gate-form">
+          <div class="field">
+            <label for="otpPhoneInput">Phone Number *</label>
+            <input type="tel" id="otpPhoneInput" inputmode="numeric" required autocomplete="tel" />
+          </div>
+          <button type="submit" class="btn-primary" id="sendOtpBtn" style="width: 100%;">
+            Send OTP
+          </button>
+        </form>
+
+        <form id="otpVerifyForm" class="otp-gate-form" style="display: none;">
+          <div class="otp-step-meta">
+            <span>OTP for <strong id="otpSentPhoneLabel"></strong></span>
+            <button type="button" class="customer-mini-btn" id="changeOtpPhoneBtn">Change Number</button>
+          </div>
+
+          <p id="otpSmsStatusNote" style="display: none; margin: 0; font-size: 0.86rem; color: #7bd696; text-align: center;"></p>
+
+          <div class="otp-generated-banner" id="generatedOtpBanner">
+            <span class="otp-generated-label">Temporary OTP (SMS Not Connected Yet)</span>
+            <strong class="otp-code-pill" id="generatedOtpCode">------</strong>
+            <span class="otp-generated-note">Enter this 6-digit code below (valid 5 mins)</span>
+          </div>
+
+          <div class="field">
+            <label for="otpCodeInput">Enter 6-Digit OTP *</label>
+            <input
+              type="text"
+              id="otpCodeInput"
+              class="otp-code-input"
+              inputmode="numeric"
+              maxlength="6"
+              required
+              autocomplete="one-time-code"
+            />
+          </div>
+
+          <button type="submit" class="btn-primary" id="verifyOtpBtn" style="width: 100%;">
+            Verify &amp; View Menu
+          </button>
+
+          <button type="button" class="btn-secondary" id="resendOtpBtn" style="width: 100%; padding: 0.65rem;">
+            Resend OTP
+          </button>
+        </form>
+
+        <p class="form-error" id="otpGateError" role="alert" style="margin: 0.75rem 0 0;"></p>
+
+        <div class="otp-gate-footer">
+          Every Day · 11:00 AM – 2:00 AM · Mallathalli, Bengaluru
+        </div>
+      </div>
+    </section>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#top" class="brand" aria-label="Code Taste of Heaven Home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 3c2.5 3.5 5 6.5 5 10a5 5 0 1 1-10 0c0-3.5 2.5-6.5 5-10Z" />
+              <path d="M8 21h8" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">Code Taste of Heaven</span>
+            <span class="brand-tag">Cloud Kitchen · Order Only</span>
+          </span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary Navigation">
+          <a href="#menu">Menu &amp; Order</a>
+          <a href="#visit">Hours &amp; Location</a>
+        </nav>
+
+        <div class="header-actions">
+          <div class="fulfillment-pill" role="group" aria-label="Order fulfillment mode">
+            <button type="button" id="modePickupBtn" class="active" data-mode="pickup">Pickup</button>
+            <button type="button" id="modeDeliveryBtn" data-mode="delivery">Delivery</button>
+          </div>
+          <button type="button" class="customer-account-btn" id="openCustomerBtn" aria-label="View your profile and past orders">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+            </svg>
+            <span id="openCustomerBtnLabel">My Orders</span>
+          </button>
+          <button type="button" class="cart-btn" id="openCartBtn" aria-label="Open order bag">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+              <path d="M3 6h18" />
+              <path d="M16 10a4 4 0 0 1-8 0" />
+            </svg>
+            <span id="headerCartTotal">₹0</span>
+            <span class="cart-count-badge" id="headerCartCount">0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="container hero-content">
+          <span class="eyebrow">Cloud Kitchen · Delivery &amp; Takeaway Only</span>
+          <h1>Every Dish Crafted Like <em>Pure Poetry</em></h1>
+          <p class="hero-lead">
+            Freshly cooked to order from our Bengaluru cloud kitchen—customize your meal, see every cost transparently,
+            and order for doorstep delivery or takeaway pickup.
+          </p>
+          <div class="hero-ctas">
+            <a href="#menu" class="btn-primary">Explore Menu &amp; Order</a>
+            <button type="button" class="btn-secondary" id="heroViewOrderBtn">View Current Order</button>
+          </div>
+          <div class="hero-highlights">
+            <div class="highlight-item">
+              <strong>Free Delivery Above ₹1,500</strong>
+              <span>Fast doorstep delivery</span>
+            </div>
+            <div class="highlight-item">
+              <strong>Transparent Pricing</strong>
+              <span>Live tax, tip &amp; promo totals</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="promo-strip">
+        Welcome offer: Click code
+        <button type="button" class="promo-code-chip" data-promo="HEAVEN10" title="Copy & apply HEAVEN10">HEAVEN10</button>
+        for <strong>10% off</strong> your order, or
+        <button type="button" class="promo-code-chip" data-promo="FIRSTBITE" title="Copy & apply FIRSTBITE">FIRSTBITE</button>
+        for <strong>₹200 off ₹999+</strong>.
+      </div>
+
+      <section id="menu" class="menu-section">
+        <div class="container">
+          <div class="section-header">
+            <div>
+              <span class="eyebrow">Curated Seasonal Kitchen</span>
+              <h2>Menu &amp; Live Cost Ordering</h2>
+            </div>
+            <p class="section-subtitle">
+              Select dishes, customize add-ons or spice levels, and track your exact itemized cost in real time.
+            </p>
+          </div>
+
+          <div class="menu-controls">
+            <div class="category-tabs" id="categoryTabs" role="tablist" aria-label="Menu Categories"></div>
+
+            <div class="filter-toolbar">
+              <div class="search-box">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+                <input
+                  type="search"
+                  id="searchInput"
+                  placeholder="Search dishes, ingredients, or tags..."
+                  aria-label="Search menu"
+                />
+              </div>
+
+              <div class="dietary-filters" id="dietaryFilters" aria-label="Dietary Filters">
+                <button type="button" class="filter-chip" data-tag="Vegetarian">Vegetarian</button>
+                <button type="button" class="filter-chip" data-tag="Non-Veg">Non-Veg</button>
+                <button type="button" class="filter-chip" data-tag="Spicy">Spicy</button>
+              </div>
+
+              <select id="sortSelect" class="sort-select" aria-label="Sort menu items">
+                <option value="featured">Sort: Featured</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="menu-grid" id="menuGrid"></div>
+        </div>
+      </section>
+
+      <section id="visit" class="info-section">
+        <div class="container info-grid">
+          <div class="info-card">
+            <h3>Kitchen Hours</h3>
+            <ul>
+              <li><strong>Every Day (Mon – Sun):</strong> 11:00 AM – 2:00 AM</li>
+              <li>Cloud kitchen — doorstep delivery &amp; takeaway pickup available daily until 2:00 AM.</li>
+            </ul>
+          </div>
+          <div class="info-card">
+            <h3>Kitchen Location &amp; Takeaway Pickup</h3>
+            <p><strong>BILELI HOUSE, 9TH BLOCK, JNANAJYOTHI NAGAR, SMV LAYOUT, MALLATHALLI, BENGALURU , R R Nagara, B.B.M.P West, Karnataka - 560056</strong></p>
+            <p>Delivery &amp; takeaway pickup only. Share your order code on arrival for quick takeaway handoff.</p>
+          </div>
+          <div class="info-card">
+            <h3>Order Support &amp; Bulk Orders</h3>
+            <p>Questions about an active order, late-night delivery, or bulk takeaway boxes? Contact our kitchen team directly.</p>
+            <p><strong>Proprietor:</strong> Nandan Chirag P</p>
+            <p><strong>Phone:</strong> <a href="tel:9148946374">9148946374</a></p>
+            <p><strong>Email:</strong> <a href="mailto:nandancgiragp@gmail.com">nandancgiragp@gmail.com</a></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p>&copy; 2026 Code Taste of Heaven Cloud Kitchen · Proprietor: Nandan Chirag P · Delivery &amp; takeaway ordering only.</p>
+      </div>
+    </footer>
+
+    <!-- Mobile Sticky Cart Bar -->
+    <button type="button" class="mobile-cart-bar hidden" id="mobileCartBar">
+      <span id="mobileCartSummary">0 items</span>
+      <span id="mobileCartTotal">View Order · ₹0</span>
+    </button>
+
+    <!-- Backdrop -->
+    <div class="backdrop" id="backdrop"></div>
+
+    <!-- Slide-Over Order Drawer -->
+    <aside class="cart-drawer" id="cartDrawer" aria-label="Your Order" aria-hidden="true">
+      <div class="drawer-header">
+        <h2>Your Order</h2>
+        <button type="button" class="icon-close" id="closeCartBtn" aria-label="Close order drawer">&times;</button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="fulfillment-pill" style="display: flex; width: 100%;" role="group" aria-label="Drawer fulfillment mode">
+          <button type="button" id="drawerPickupBtn" class="active" data-mode="pickup" style="flex: 1;">
+            Takeaway Pickup (Free)
+          </button>
+          <button type="button" id="drawerDeliveryBtn" data-mode="delivery" style="flex: 1;">
+            Delivery (~35m)
+          </button>
+        </div>
+
+        <div class="free-delivery-banner" id="deliveryBanner">
+          Order ₹1,500 or above for free delivery!
+        </div>
+
+        <div class="cart-items" id="cartItemsContainer"></div>
+
+        <div id="orderExtras" style="display: flex; flex-direction: column; gap: 1rem;">
+          <div>
+            <div class="promo-box">
+              <input type="text" id="promoInput" placeholder="Promo code (e.g. HEAVEN10)" aria-label="Promo code" />
+              <button type="button" id="applyPromoBtn">Apply</button>
+            </div>
+            <p class="promo-feedback" id="promoFeedback"></p>
+          </div>
+
+          <div class="tip-section">
+            <label>Kitchen &amp; Service Tip</label>
+            <div class="tip-options" id="tipOptions">
+              <button type="button" class="tip-btn" data-tip="0">0%</button>
+              <button type="button" class="tip-btn" data-tip="10">10%</button>
+              <button type="button" class="tip-btn active" data-tip="15">15%</button>
+              <button type="button" class="tip-btn" data-tip="20">20%</button>
+              <button type="button" class="tip-btn" data-tip="custom">Custom</button>
+            </div>
+            <div class="field" id="customTipField" style="display: none; margin-top: 0.55rem;">
+              <input type="number" id="customTipInput" min="0" step="10" placeholder="Enter custom tip (₹)" />
+            </div>
+          </div>
+
+          <div class="cost-summary" id="costSummary"></div>
+
+          <form class="checkout-form" id="checkoutForm">
+            <h3>Guest &amp; Payment Details</h3>
+            <div class="field">
+              <label for="guestName">Full Name *</label>
+              <input type="text" id="guestName" required />
+            </div>
+            <div class="field">
+              <label for="guestPhone">Phone Number *</label>
+              <input type="tel" id="guestPhone" required />
+            </div>
+            <div class="field">
+              <label for="guestAltPhone">Alternative Phone Number (Optional)</label>
+              <input type="tel" id="guestAltPhone" />
+            </div>
+            <div id="addressField" style="display: none; flex-direction: column; gap: 0.65rem;">
+              <div class="field">
+                <label>Find Delivery Location</label>
+                <div class="location-actions-row">
+                  <button type="button" class="btn-loc" id="useMyLocationBtn">
+                    Use My Location
+                  </button>
+                  <button type="button" class="btn-loc" id="openMapPickerBtn">
+                    Choose on Map
+                  </button>
+                </div>
+                <div id="pinnedLocationStatus" class="location-pin-badge" style="display: none;"></div>
+              </div>
+              <div class="field">
+                <label for="guestAddress">Delivery Address *</label>
+                <textarea id="guestAddress" rows="2"></textarea>
+              </div>
+              <div class="field">
+                <label for="guestLandmark">House / Flat No., Floor &amp; Landmark (Optional)</label>
+                <input type="text" id="guestLandmark" />
+              </div>
+            </div>
+            <div class="field">
+              <label>Payment Method *</label>
+              <div class="payment-options" id="paymentMethodsGroup" role="radiogroup" aria-label="Payment Method"></div>
+              <div class="upi-details-box" id="upiDetailsBox" style="display: none;"></div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        <button type="submit" form="checkoutForm" class="place-order-btn" id="placeOrderBtn" disabled>
+          Place Order · ₹0
+        </button>
+      </div>
+    </aside>
+
+    <!-- Customize Dish Modal -->
+    <div class="modal" id="customizeModal" role="dialog" aria-modal="true" aria-labelledby="customizeTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <span class="eyebrow" id="customizeCategory" style="margin-bottom: 0.25rem;">Customize Dish</span>
+            <h3 id="customizeTitle">Dish Name</h3>
+          </div>
+          <button type="button" class="icon-close" id="closeCustomizeBtn" aria-label="Close customization">&times;</button>
+        </div>
+
+        <div class="option-group" id="spiceGroup">
+          <div class="option-group-title" id="spiceGroupLabel">Preference</div>
+          <div class="pill-choices" id="spiceChoices"></div>
+        </div>
+
+        <div class="option-group" id="addonsGroup">
+          <div class="option-group-title">Chef's Add-Ons</div>
+          <div id="addonsList"></div>
+        </div>
+
+        <div class="field" style="margin-bottom: 1.25rem;">
+          <label for="dishNotes">Special Kitchen Instructions (Allergies, plating notes)</label>
+          <textarea id="dishNotes" rows="2" placeholder="e.g., Sauce on the side, no pine nuts..."></textarea>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem;">
+          <div class="qty-stepper">
+            <button type="button" id="modalQtyMinus" aria-label="Decrease quantity">-</button>
+            <span id="modalQtyValue">1</span>
+            <button type="button" id="modalQtyPlus" aria-label="Increase quantity">+</button>
+          </div>
+          <button type="button" class="btn-primary" id="modalAddBtn" style="flex: 1;">
+            Add to Order · ₹0
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Order Confirmation Receipt Modal -->
+    <div class="modal" id="receiptModal" role="dialog" aria-modal="true" aria-labelledby="receiptHeading">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <span class="eyebrow" style="margin-bottom: 0.25rem;">Order Confirmed</span>
+            <h3 id="receiptHeading">Thank You for Ordering With Us</h3>
+          </div>
+          <button type="button" class="icon-close" id="closeReceiptBtn" aria-label="Close receipt">&times;</button>
+        </div>
+        <div id="receiptBody"></div>
+      </div>
+    </div>
+
+    <!-- Map Location Picker Modal -->
+    <div class="modal" id="mapPickerModal" role="dialog" aria-modal="true" aria-labelledby="mapPickerHeading">
+      <div class="modal-card map-modal-card">
+        <div class="modal-header">
+          <div>
+            <span class="eyebrow" style="margin-bottom: 0.25rem;">Delivery Location</span>
+            <h3 id="mapPickerHeading">Choose Location on Map</h3>
+          </div>
+          <button type="button" class="icon-close" id="closeMapPickerBtn" aria-label="Close map picker">&times;</button>
+        </div>
+
+        <div class="map-search-row">
+          <input
+            type="search"
+            id="mapSearchInput"
+            placeholder="Find address, area, or landmark on map..."
+            aria-label="Find address on map"
+          />
+          <button type="button" class="btn-secondary" id="mapSearchBtn" style="padding: 0.52rem 0.95rem; font-size: 0.84rem;">
+            Find
+          </button>
+          <button type="button" class="btn-loc" id="mapGpsBtn" style="flex: 0 0 auto; padding: 0.52rem 0.85rem;">
+            Use GPS
+          </button>
+        </div>
+
+        <div id="mapSearchResults" class="map-search-results" style="display: none;"></div>
+
+        <div id="mapCanvas" class="map-canvas"></div>
+
+        <p class="map-selected-readout" id="mapSelectedAddress">
+          Tap anywhere on the map or drag the pin to set your exact delivery spot.
+        </p>
+
+        <div style="display: flex; gap: 0.7rem; margin-top: 0.85rem;">
+          <button type="button" class="btn-secondary" id="cancelMapPickerBtn" style="flex: 1;">Cancel</button>
+          <button type="button" class="btn-primary" id="confirmMapLocationBtn" style="flex: 2;">
+            Confirm This Location
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Customer Orders Modal -->
+    <div class="modal" id="customerModal" role="dialog" aria-modal="true" aria-labelledby="customerModalHeading">
+      <div class="modal-card customer-modal-card">
+        <div class="modal-header">
+          <div>
+            <span class="eyebrow" style="margin-bottom: 0.25rem;" id="customerModalEyebrow">Customer Account</span>
+            <h3 id="customerModalHeading">Your Order History</h3>
+          </div>
+          <button type="button" class="icon-close" id="closeCustomerBtn" aria-label="Close account modal">&times;</button>
+        </div>
+
+        <div id="customerOrdersView">
+          <div class="customer-profile-bar">
+            <span id="customerProfileSummary" style="font-size: 0.88rem; color: var(--text-muted-light);"></span>
+            <div style="display: flex; gap: 0.45rem;">
+              <button type="button" class="customer-mini-btn" id="refreshCustomerOrdersBtn" style="padding: 0.38rem 0.75rem;">
+                Refresh
+              </button>
+              <button type="button" class="customer-mini-btn danger" id="customerLogoutBtn" style="padding: 0.38rem 0.75rem;">
+                Sign Out
+              </button>
+            </div>
+          </div>
+          <div id="customerOrdersList" class="customer-orders-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

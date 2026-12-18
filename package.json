@@ -1,0 +1,10 @@
+{
+  "name": "code-taste-of-heaven",
+  "version": "1.0.0",
+  "description": "Code Taste of Heaven Cloud Kitchen full-stack ordering website and admin backend",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
