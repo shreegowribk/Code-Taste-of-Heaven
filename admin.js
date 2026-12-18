@@ -132,6 +132,10 @@ const payCardEnabledEl = document.getElementById('payCardEnabled');
 const payStatusPillEl = document.getElementById('payStatusPill');
 const payMsgEl = document.getElementById('payMsg');
 const toastEl = document.getElementById('toast');
+const liveStorefrontLinkEl = document.getElementById('adminLiveStorefrontLink');
+const livePortalLinkEl = document.getElementById('adminLivePortalLink');
+const copyStorefrontUrlBtnEl = document.getElementById('copyStorefrontUrlBtn');
+const copyAdminPortalUrlBtnEl = document.getElementById('copyAdminPortalUrlBtn');
 
 let toastTimer = null;
 function showToast(message) {
@@ -141,7 +145,31 @@ function showToast(message) {
   toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
 }
 
+function updateLiveAdminLinks() {
+  const origin = window.location.origin;
+  const storefrontUrl = `${origin}/`;
+  const adminUrl = `${origin}/admin`;
+  if (liveStorefrontLinkEl) {
+    liveStorefrontLinkEl.href = storefrontUrl;
+    liveStorefrontLinkEl.textContent = storefrontUrl;
+  }
+  if (livePortalLinkEl) {
+    livePortalLinkEl.href = adminUrl;
+    livePortalLinkEl.textContent = adminUrl;
+  }
+}
+
+async function copyUrlWithToast(url, label) {
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast(`${label} copied!`);
+  } catch {
+    showToast(url);
+  }
+}
+
 function initAdminControls() {
+  updateLiveAdminLinks();
   const editableCategories = CATEGORIES.filter((c) => c.id !== 'all');
   dishCategoryEl.innerHTML = editableCategories
     .map((c) => `<option value="${c.id}">${c.label}</option>`)
@@ -1202,3 +1230,11 @@ passwordFormEl.addEventListener('submit', async (e) => {
 });
 
 bootstrap();
+
+copyStorefrontUrlBtnEl?.addEventListener('click', () => {
+  copyUrlWithToast(`${window.location.origin}/`, 'Storefront link');
+});
+
+copyAdminPortalUrlBtnEl?.addEventListener('click', () => {
+  copyUrlWithToast(`${window.location.origin}/admin`, 'Admin Portal link');
+});

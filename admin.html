@@ -90,6 +90,23 @@
 
         <!-- Authenticated Admin Dashboard View -->
         <section id="adminDashboardView" style="display: none;">
+          <div class="admin-live-links-bar" aria-label="Live Website Links">
+            <div class="admin-live-link-item">
+              <span class="admin-live-link-label">Live Storefront</span>
+              <div class="admin-live-link-controls">
+                <a href="/" target="_blank" rel="noopener" id="adminLiveStorefrontLink" class="admin-live-url"></a>
+                <button type="button" class="admin-mini-btn" id="copyStorefrontUrlBtn">Copy</button>
+              </div>
+            </div>
+            <div class="admin-live-link-item">
+              <span class="admin-live-link-label">Admin Portal Link</span>
+              <div class="admin-live-link-controls">
+                <a href="/admin" id="adminLivePortalLink" class="admin-live-url"></a>
+                <button type="button" class="admin-mini-btn" id="copyAdminPortalUrlBtn">Copy</button>
+              </div>
+            </div>
+          </div>
+
           <div id="newOrderAlertBanner" class="order-alert-banner" style="display: none;" role="alert">
             <div class="order-alert-copy">
               <strong id="newOrderAlertTitle">New Order Received!</strong>

@@ -1309,6 +1309,55 @@ a {
   box-shadow: 0 0 8px #7bd696;
 }
 
+.admin-live-links-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border-dark);
+}
+
+.admin-live-link-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.admin-live-link-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted-light);
+}
+
+.admin-live-link-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.admin-live-url {
+  font-size: 0.82rem;
+  color: var(--gold-bright);
+  text-decoration: underline;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  .admin-live-links-bar {
+    grid-template-columns: 1fr;
+  }
+}
+
 .order-alert-banner {
   display: flex;
   flex-wrap: wrap;
