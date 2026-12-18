@@ -231,10 +231,24 @@ function formatE164Phone(phoneRaw, phoneKey) {
   return `+91${phoneKey}`;
 }
 
+function hasSmsCredentials(cfg) {
+  if (!cfg) return false;
+  if (cfg.provider === 'fast2sms') return Boolean(cfg.fast2smsApiKey);
+  if (cfg.provider === 'twilio') {
+    return Boolean(cfg.twilioAccountSid && cfg.twilioAuthToken && cfg.twilioFromNumber);
+  }
+  if (cfg.provider === 'msg91') return Boolean(cfg.msg91AuthKey && cfg.msg91TemplateId);
+  if (cfg.provider === 'webhook') return Boolean(cfg.webhookUrl);
+  return false;
+}
+
 async function sendCustomerOtpSms(phoneRaw, phoneKey, otpCode) {
   const cfg = db.sms || defaultSmsConfig();
   if (!cfg.enabled) {
     return { sent: false, configured: false, reason: 'SMS OTP gateway is disabled in Admin.' };
+  }
+  if (!hasSmsCredentials(cfg)) {
+    return { sent: false, configured: false, reason: 'Fast2SMS API key / provider credentials are missing.' };
   }
 
   const message = `Your Code Taste of Heaven login OTP is ${otpCode}. Valid for 5 minutes. Do not share this code.`;
@@ -1334,7 +1348,7 @@ const server = http.createServer(async (req, res) => {
           ? body.fast2smsRoute
           : cur.fast2smsRoute;
 
-        db.sms = {
+        const nextSms = {
           enabled: Boolean(body.enabled),
           provider,
           fast2smsRoute,
@@ -1365,6 +1379,12 @@ const server = http.createServer(async (req, res) => {
           webhookUrl:
             body.webhookUrl !== undefined ? String(body.webhookUrl).trim() : cur.webhookUrl,
         };
+        if (nextSms.enabled && !hasSmsCredentials(nextSms)) {
+          return sendJson(res, 400, {
+            error: 'Paste your Fast2SMS API key (or selected provider credentials) before enabling SMS OTP.',
+          });
+        }
+        db.sms = nextSms;
         saveDb(db);
         return sendJson(res, 200, { sms: publicSmsSettings() });
       }
@@ -1380,6 +1400,11 @@ const server = http.createServer(async (req, res) => {
         const cur = db.sms || defaultSmsConfig();
         if (!cur.enabled) {
           return sendJson(res, 400, { error: 'Enable SMS OTP Gateway and save settings first.' });
+        }
+        if (!hasSmsCredentials(cur)) {
+          return sendJson(res, 400, {
+            error: 'Paste your Fast2SMS API key and click Save SMS Settings first.',
+          });
         }
         const result = await sendCustomerOtpSms(testPhone, testKey, testCode);
         if (!result.sent) {
