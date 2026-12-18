@@ -184,38 +184,51 @@
             </p>
           </div>
 
-          <div class="menu-controls">
-            <div class="category-tabs" id="categoryTabs" role="tablist" aria-label="Menu Categories"></div>
+          <div class="menu-layout">
+            <aside class="menu-sidebar" aria-label="Menu Categories">
+              <span class="menu-sidebar-title">Categories</span>
+              <div class="category-tabs" id="categoryTabs" role="tablist" aria-label="Menu Categories"></div>
+            </aside>
 
-            <div class="filter-toolbar">
-              <div class="search-box">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.3-4.3" />
-                </svg>
-                <input
-                  type="search"
-                  id="searchInput"
-                  placeholder="Search dishes, ingredients, or tags..."
-                  aria-label="Search menu"
-                />
+            <div class="menu-main-content">
+              <div class="category-about-card" id="categoryAboutCard">
+                <div class="category-about-top">
+                  <h3 id="activeCategoryTitle">All Dishes</h3>
+                  <span class="category-about-pill" id="activeCategoryCount">0 dishes</span>
+                </div>
+                <p id="activeCategorySummary"></p>
               </div>
 
-              <div class="dietary-filters" id="dietaryFilters" aria-label="Dietary Filters">
-                <button type="button" class="filter-chip" data-tag="Vegetarian">Vegetarian</button>
-                <button type="button" class="filter-chip" data-tag="Non-Veg">Non-Veg</button>
-                <button type="button" class="filter-chip" data-tag="Spicy">Spicy</button>
+              <div class="filter-toolbar">
+                <div class="search-box">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                  <input
+                    type="search"
+                    id="searchInput"
+                    placeholder="Search dishes, ingredients, or tags..."
+                    aria-label="Search menu"
+                  />
+                </div>
+
+                <div class="dietary-filters" id="dietaryFilters" aria-label="Dietary Filters">
+                  <button type="button" class="filter-chip" data-tag="Vegetarian">Vegetarian</button>
+                  <button type="button" class="filter-chip" data-tag="Non-Veg">Non-Veg</button>
+                  <button type="button" class="filter-chip" data-tag="Spicy">Spicy</button>
+                </div>
+
+                <select id="sortSelect" class="sort-select" aria-label="Sort menu items">
+                  <option value="featured">Sort: Featured</option>
+                  <option value="price-asc">Price: Low to High</option>
+                  <option value="price-desc">Price: High to Low</option>
+                </select>
               </div>
 
-              <select id="sortSelect" class="sort-select" aria-label="Sort menu items">
-                <option value="featured">Sort: Featured</option>
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
-              </select>
+              <div class="menu-grid" id="menuGrid"></div>
             </div>
           </div>
-
-          <div class="menu-grid" id="menuGrid"></div>
         </div>
       </section>
 

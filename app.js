@@ -145,6 +145,10 @@ function escapeHtml(value) {
 
 // DOM Elements
 const categoryTabsEl = document.getElementById('categoryTabs');
+const categoryAboutCardEl = document.getElementById('categoryAboutCard');
+const activeCategoryTitleEl = document.getElementById('activeCategoryTitle');
+const activeCategoryCountEl = document.getElementById('activeCategoryCount');
+const activeCategorySummaryEl = document.getElementById('activeCategorySummary');
 const menuGridEl = document.getElementById('menuGrid');
 const searchInputEl = document.getElementById('searchInput');
 const dietaryFiltersEl = document.getElementById('dietaryFilters');
@@ -275,9 +279,52 @@ function calculateTotals() {
   };
 }
 
+const CATEGORY_DESCRIPTIONS = {
+  all: 'Explore our complete cloud kitchen menu across veg starters, non-veg starters, coastal seafood, and fresh rice & biryani mains.',
+  'veg-starters':
+    'Pan-tossed paneer and mushroom starters cooked fresh with cracked black pepper, green chilli, mint pudina, and house spices.',
+  'nonveg-starters':
+    'Sizzling chicken starters including crisp kababs, tikka, Andhra & Guntur spice roasts, hariyali, pepper chicken, and cashew chicken.',
+  'seafood-starters':
+    'Coastal style tawa and ghee-roasted seafood featuring spiced fish slice, crispy Bangda rava, Bangda oil fry, and seasonal prawns ghee roast.',
+  'veg-mains':
+    'Aromatic wok-tossed veg, schezwan, mushroom, and paneer fried rice paired with fragrant jeera rice and veg biryani.',
+  'nonveg-mains':
+    'Hearty egg and chicken fried rice, spicy schezwan bowls, classic chicken biryani, and on-demand mutton biryani.',
+};
+
+function renderActiveCategoryAbout() {
+  const activeCat = CATEGORIES.find((c) => c.id === state.category) || CATEGORIES[0];
+  const visibleCatalog = getVisibleDishes();
+  const catItems =
+    activeCat.id === 'all'
+      ? visibleCatalog
+      : visibleCatalog.filter((item) => item.category === activeCat.id);
+
+  activeCategoryTitleEl.textContent = activeCat.label;
+
+  if (catItems.length > 0) {
+    const prices = catItems.map((i) => Number(i.price) || 0);
+    const minP = Math.min(...prices);
+    const maxP = Math.max(...prices);
+    const priceRange = minP === maxP ? fmt(minP) : `${fmt(minP)} – ${fmt(maxP)}`;
+    activeCategoryCountEl.textContent = `${catItems.length} ${catItems.length === 1 ? 'dish' : 'dishes'} · ${priceRange}`;
+  } else {
+    activeCategoryCountEl.textContent = '0 dishes';
+  }
+
+  activeCategorySummaryEl.textContent =
+    CATEGORY_DESCRIPTIONS[activeCat.id] || `Freshly prepared ${activeCat.label.toLowerCase()} made to order.`;
+}
+
 function renderCategories() {
-  categoryTabsEl.innerHTML = CATEGORIES.map(
-    (cat) => `
+  const visibleCatalog = getVisibleDishes();
+  categoryTabsEl.innerHTML = CATEGORIES.map((cat) => {
+    const count =
+      cat.id === 'all'
+        ? visibleCatalog.length
+        : visibleCatalog.filter((item) => item.category === cat.id).length;
+    return `
       <button
         type="button"
         class="category-tab ${state.category === cat.id ? 'active' : ''}"
@@ -285,10 +332,12 @@ function renderCategories() {
         role="tab"
         aria-selected="${state.category === cat.id}"
       >
-        ${cat.label}
+        <span>${cat.label}</span>
+        <span class="category-tab-count">${count}</span>
       </button>
-    `
-  ).join('');
+    `;
+  }).join('');
+  renderActiveCategoryAbout();
 }
 
 function getVisibleDishes() {
@@ -1424,6 +1473,12 @@ categoryTabsEl.addEventListener('click', (e) => {
   state.category = btn.dataset.category;
   renderCategories();
   renderMenu();
+  if (categoryAboutCardEl) {
+    const rect = categoryAboutCardEl.getBoundingClientRect();
+    if (rect.top < 84 || rect.top > window.innerHeight * 0.65) {
+      categoryAboutCardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
 });
 
 searchInputEl.addEventListener('input', (e) => {
