@@ -165,7 +165,9 @@
                   <span>Live Orders</span>
                   <span class="admin-tab-count" id="adminOrdersCount">0</span>
                 </button>
-                <button type="button" class="category-tab" data-admin-tab="account" id="adminTabAccountBtn">Payments, Alerts &amp; Account</button>
+                <button type="button" class="category-tab" data-admin-tab="payments" id="adminTabPaymentsBtn">Payments</button>
+                <button type="button" class="category-tab" data-admin-tab="alerts" id="adminTabAlertsBtn">Alerts</button>
+                <button type="button" class="category-tab" data-admin-tab="account" id="adminTabAccountBtn">Account</button>
               </div>
             </aside>
 
@@ -284,8 +286,8 @@
             <div id="adminOrdersList" class="admin-orders-list" style="max-height: none;"></div>
           </div>
 
-          <!-- WhatsApp Alerts & Account Tab -->
-          <div id="adminTabAccount" class="admin-tab-panel" style="display: none;">
+          <!-- Alerts Tab (WhatsApp & SMS OTP) -->
+          <div id="adminTabAlerts" class="admin-tab-panel" style="display: none;">
             <div class="admin-layout">
               <form id="adminWhatsappForm" class="admin-form-panel">
                 <div class="admin-panel-head">
@@ -430,8 +432,12 @@
                   <button type="button" class="btn-secondary" id="smsTestBtn">Send Test OTP SMS</button>
                 </div>
               </form>
+            </div>
+          </div>
 
-              <form id="adminPaymentForm" class="admin-form-panel">
+          <!-- Payments Tab -->
+          <div id="adminTabPayments" class="admin-tab-panel" style="display: none;">
+            <form id="adminPaymentForm" class="admin-form-panel" style="max-width: 640px;">
                 <div class="admin-panel-head">
                   <h4>Payment Methods &amp; UPI</h4>
                   <span class="admin-stats-pill" id="payStatusPill">Active</span>
@@ -485,8 +491,11 @@
                 <p class="admin-login-error" id="payMsg" style="margin: 0;"></p>
                 <button type="submit" class="btn-primary">Save Payment Settings</button>
               </form>
+          </div>
 
-              <form id="adminPasswordForm" class="admin-form-panel">
+          <!-- Account Tab -->
+          <div id="adminTabAccount" class="admin-tab-panel" style="display: none;">
+              <form id="adminPasswordForm" class="admin-form-panel" style="max-width: 480px;">
                 <h4>Change Admin Password</h4>
                 <div class="field">
                   <label for="currentAdminPassword">Current Password *</label>
@@ -499,7 +508,6 @@
                 <p class="admin-login-error" id="adminPasswordMsg"></p>
                 <button type="submit" class="btn-primary">Update Password</button>
               </form>
-            </div>
           </div>
             </div>
           </div>

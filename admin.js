@@ -495,6 +495,8 @@ function setAdminTab(tab) {
   }
   document.getElementById('adminTabMenu').style.display = tab === 'menu' ? 'block' : 'none';
   document.getElementById('adminTabOrders').style.display = tab === 'orders' ? 'block' : 'none';
+  document.getElementById('adminTabPayments').style.display = tab === 'payments' ? 'block' : 'none';
+  document.getElementById('adminTabAlerts').style.display = tab === 'alerts' ? 'block' : 'none';
   document.getElementById('adminTabAccount').style.display = tab === 'account' ? 'block' : 'none';
   if (tab === 'orders') {
     state.unreadOrders = 0;
