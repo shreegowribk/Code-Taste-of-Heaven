@@ -896,7 +896,11 @@ function serveStaticFile(reqPath, res) {
 
   const ext = path.extname(resolved).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-  res.writeHead(200, { 'Content-Type': contentType });
+  const headers = { 'Content-Type': contentType };
+  if (['.html', '.css', '.js'].includes(ext)) {
+    headers['Cache-Control'] = 'no-cache';
+  }
+  res.writeHead(200, headers);
   fs.createReadStream(resolved).pipe(res);
 }
 
