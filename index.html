@@ -6,7 +6,7 @@
     <title>Code Taste of Heaven — Cloud Kitchen &amp; Online Ordering</title>
     <meta
       name="description"
-      content="Code Taste of Heaven Cloud Kitchen: fresh starters and mains prepared to order for doorstep delivery or takeaway pickup only."
+      content="Code Taste of Heaven Cloud Kitchen: fresh starters and mains prepared to order for doorstep delivery."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -118,10 +118,6 @@
         </nav>
 
         <div class="header-actions">
-          <div class="fulfillment-pill" role="group" aria-label="Order fulfillment mode">
-            <button type="button" id="modePickupBtn" class="active" data-mode="pickup">Pickup</button>
-            <button type="button" id="modeDeliveryBtn" data-mode="delivery">Delivery</button>
-          </div>
           <button type="button" class="customer-account-btn" id="openCustomerBtn" aria-label="View your profile and past orders">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="8" r="4" />
@@ -145,11 +141,11 @@
     <main id="top">
       <section class="hero">
         <div class="container hero-content">
-          <span class="eyebrow">Cloud Kitchen · Delivery &amp; Takeaway Only</span>
+          <span class="eyebrow">Cloud Kitchen · Doorstep Delivery</span>
           <h1>Every Dish Crafted Like <em>Pure Poetry</em></h1>
           <p class="hero-lead">
             Freshly cooked to order from our Bengaluru cloud kitchen—customize your meal, see every cost transparently,
-            and order for doorstep delivery or takeaway pickup.
+            and order for doorstep delivery.
           </p>
           <div class="hero-ctas">
             <a href="#menu" class="btn-primary">Explore Menu &amp; Order</a>
@@ -229,17 +225,17 @@
             <h3>Kitchen Hours</h3>
             <ul>
               <li><strong>Every Day (Mon – Sun):</strong> 11:00 AM – 2:00 AM</li>
-              <li>Cloud kitchen — doorstep delivery &amp; takeaway pickup available daily until 2:00 AM.</li>
+              <li>Cloud kitchen — doorstep delivery available daily until 2:00 AM.</li>
             </ul>
           </div>
           <div class="info-card">
-            <h3>Kitchen Location &amp; Takeaway Pickup</h3>
+            <h3>Kitchen Location</h3>
             <p><strong>BILELI HOUSE, 9TH BLOCK, JNANAJYOTHI NAGAR, SMV LAYOUT, MALLATHALLI, BENGALURU , R R Nagara, B.B.M.P West, Karnataka - 560056</strong></p>
-            <p>Delivery &amp; takeaway pickup only. Share your order code on arrival for quick takeaway handoff.</p>
+            <p>Doorstep delivery only. Orders are cooked fresh and dispatched directly to your address.</p>
           </div>
           <div class="info-card">
             <h3>Order Support &amp; Bulk Orders</h3>
-            <p>Questions about an active order, late-night delivery, or bulk takeaway boxes? Contact our kitchen team directly.</p>
+            <p>Questions about an active order, late-night delivery, or bulk party orders? Contact our kitchen team directly.</p>
             <p><strong>Proprietor:</strong> Nandan Chirag P</p>
             <p><strong>Phone:</strong> <a href="tel:9148946374">9148946374</a></p>
             <p><strong>Email:</strong> <a href="mailto:nandancgiragp@gmail.com">nandancgiragp@gmail.com</a></p>
@@ -250,7 +246,7 @@
 
     <footer class="site-footer">
       <div class="container">
-        <p>&copy; 2026 Code Taste of Heaven Cloud Kitchen · Proprietor: Nandan Chirag P · Delivery &amp; takeaway ordering only.</p>
+        <p>&copy; 2026 Code Taste of Heaven Cloud Kitchen · Proprietor: Nandan Chirag P · Doorstep delivery ordering only.</p>
       </div>
     </footer>
 
@@ -271,15 +267,6 @@
       </div>
 
       <div class="drawer-body">
-        <div class="fulfillment-pill" style="display: flex; width: 100%;" role="group" aria-label="Drawer fulfillment mode">
-          <button type="button" id="drawerPickupBtn" class="active" data-mode="pickup" style="flex: 1;">
-            Takeaway Pickup (Free)
-          </button>
-          <button type="button" id="drawerDeliveryBtn" data-mode="delivery" style="flex: 1;">
-            Delivery (~35m)
-          </button>
-        </div>
-
         <div class="free-delivery-banner" id="deliveryBanner">
           Order ₹1,500 or above for free delivery!
         </div>
@@ -325,7 +312,7 @@
               <label for="guestAltPhone">Alternative Phone Number (Optional)</label>
               <input type="tel" id="guestAltPhone" />
             </div>
-            <div id="addressField" style="display: none; flex-direction: column; gap: 0.65rem;">
+            <div id="addressField" style="display: flex; flex-direction: column; gap: 0.65rem;">
               <div class="field">
                 <label>Find Delivery Location</label>
                 <div class="location-actions-row">

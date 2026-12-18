@@ -421,10 +421,7 @@ setInterval(() => {
 
 function formatOrderWhatsAppText(order) {
   const phones = order.altPhone ? `${order.phone} / Alt: ${order.altPhone}` : order.phone;
-  const deliveryLine =
-    order.fulfillment === 'delivery'
-      ? `Delivery: ${order.address}${order.landmark ? ` (${order.landmark})` : ''}`
-      : 'Type: Takeaway Pickup';
+  const deliveryLine = `Delivery: ${order.address}${order.landmark ? ` (${order.landmark})` : ''}`;
   const mapLine =
     order.fulfillment === 'delivery' && order.location
       ? `Map Pin: https://maps.google.com/?q=${order.location.lat},${order.location.lng}`
@@ -709,7 +706,7 @@ function priceOrderServerSide(body) {
   const guestName = String(body.guestName || '').trim();
   const phone = String(body.phone || '').trim();
   const altPhone = String(body.altPhone || '').trim().slice(0, 24);
-  const fulfillment = body.fulfillment === 'delivery' ? 'delivery' : 'pickup';
+  const fulfillment = 'delivery';
   const address = String(body.address || '').trim();
   const landmark = String(body.landmark || '').trim().slice(0, 160);
   let location = null;
@@ -728,10 +725,10 @@ function priceOrderServerSide(body) {
   const requestedMethod = String(body.paymentMethod || '').trim();
   const allowedMethods = [];
   if (paymentCfg.upiEnabled) allowedMethods.push('UPI / QR Pay');
-  if (paymentCfg.codEnabled) allowedMethods.push('Cash on Delivery / Pickup');
-  if (paymentCfg.cardOnDeliveryEnabled) allowedMethods.push('Card on Delivery / Pickup');
+  if (paymentCfg.codEnabled) allowedMethods.push('Cash on Delivery');
+  if (paymentCfg.cardOnDeliveryEnabled) allowedMethods.push('Card on Delivery');
 
-  let paymentMethod = allowedMethods[0] || 'Cash on Delivery / Pickup';
+  let paymentMethod = allowedMethods[0] || 'Cash on Delivery';
   if (allowedMethods.includes(requestedMethod)) {
     paymentMethod = requestedMethod;
   } else if (requestedMethod && allowedMethods.length === 0) {
@@ -750,14 +747,14 @@ function priceOrderServerSide(body) {
       ? utr
         ? 'Pending Verification'
         : 'Awaiting UPI Payment'
-      : 'Pay on Delivery / Pickup';
+      : 'Pay on Delivery';
 
   const rawItems = Array.isArray(body.items) ? body.items : [];
 
   if (!guestName) throw new Error('Full name is required.');
   if (!phone) throw new Error('Phone number is required.');
-  if (fulfillment === 'delivery' && !address) {
-    throw new Error('Delivery address is required for delivery orders.');
+  if (!address) {
+    throw new Error('Delivery address is required.');
   }
   if (rawItems.length === 0) throw new Error('Order must contain at least one item.');
 
@@ -1556,7 +1553,7 @@ const server = http.createServer(async (req, res) => {
         const order = db.orders.find((o) => o.id === id);
         if (!order) return sendJson(res, 404, { error: 'Order not found.' });
         const body = await readJsonBody(req);
-        const allowed = ['Paid', 'Pending Verification', 'Awaiting UPI Payment', 'Pay on Delivery / Pickup'];
+        const allowed = ['Paid', 'Pending Verification', 'Awaiting UPI Payment', 'Pay on Delivery'];
         if (!allowed.includes(body.paymentStatus)) {
           return sendJson(res, 400, { error: 'Invalid payment status.' });
         }

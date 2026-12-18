@@ -359,7 +359,7 @@ function sendDesktopNotification(order) {
   try {
     const summary = order.items.map((i) => `${i.qty}x ${i.name}`).join(', ');
     const n = new Notification(`New Order #${order.id} · ${fmt(order.totals.total)}`, {
-      body: `${order.guestName} (${order.fulfillment === 'delivery' ? 'Delivery' : 'Takeaway'}): ${summary}`,
+      body: `${order.guestName} (Delivery): ${summary}`,
       tag: `order-${order.id}`,
       requireInteraction: true,
     });
@@ -375,10 +375,7 @@ function sendDesktopNotification(order) {
 
 function buildWhatsAppShareUrl(order) {
   const phones = order.altPhone ? `${order.phone} / Alt: ${order.altPhone}` : order.phone;
-  const deliveryLine =
-    order.fulfillment === 'delivery'
-      ? `Delivery: ${order.address}${order.landmark ? ` (${order.landmark})` : ''}`
-      : 'Type: Takeaway Pickup';
+  const deliveryLine = `Delivery: ${order.address}${order.landmark ? ` (${order.landmark})` : ''}`;
   const mapLine =
     order.fulfillment === 'delivery' && order.location
       ? `Map Pin: https://maps.google.com/?q=${order.location.lat},${order.location.lng}`
@@ -411,9 +408,7 @@ function handleIncomingOrder(order) {
 
   const itemsSummary = order.items.map((i) => `${i.qty}x ${i.name}`).join(', ');
   alertTitleEl.textContent = `New Order #${order.id} · ${fmt(order.totals.total)}`;
-  alertDetailsEl.textContent = `${order.guestName} (${order.phone}) · ${
-    order.fulfillment === 'delivery' ? 'Delivery' : 'Takeaway'
-  } — ${itemsSummary}`;
+  alertDetailsEl.textContent = `${order.guestName} (${order.phone}) · Delivery — ${itemsSummary}`;
   waAlertBannerLinkEl.href = buildWhatsAppShareUrl(order);
   alertBannerEl.style.display = 'flex';
   showToast(`New Order #${order.id} received!`);
@@ -672,13 +667,7 @@ function renderOrders() {
           <div class="admin-order-items">${itemsText}</div>
           <div class="admin-order-footer">
             <span>
-              ${
-                order.fulfillment === 'delivery'
-                  ? `Delivery: ${escapeHtml(order.address)}${
-                      order.landmark ? ` (${escapeHtml(order.landmark)})` : ''
-                    }`
-                  : 'Takeaway Pickup'
-              } · ${escapeHtml(order.paymentMethod)}
+              ${`Delivery: ${escapeHtml(order.address)}${order.landmark ? ` (${escapeHtml(order.landmark)})` : ''}`} · ${escapeHtml(order.paymentMethod)}
               (<strong style="color: ${payBadgeColor};">${escapeHtml(order.paymentStatus || 'Pending')}</strong>${
         order.utr ? ` · UTR: ${escapeHtml(order.utr)}` : ''
       })
@@ -693,7 +682,7 @@ function renderOrders() {
                 type="button"
                 class="admin-mini-btn"
                 data-order-payment="${escapeHtml(order.id)}"
-                data-next-payment="${isPaid ? 'Pay on Delivery / Pickup' : 'Paid'}"
+                data-next-payment="${isPaid ? 'Pay on Delivery' : 'Paid'}"
                 style="padding: 0.36rem 0.65rem;"
               >
                 ${isPaid ? 'Mark Unpaid' : 'Mark Paid'}

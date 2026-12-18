@@ -16,7 +16,7 @@ const state = {
   search: '',
   selectedTags: new Set(),
   sortBy: 'featured',
-  fulfillment: 'pickup', // 'pickup' | 'delivery'
+  fulfillment: 'delivery',
   promoCode: null,
   tipPercent: 15,
   customTip: 0,
@@ -502,17 +502,15 @@ function renderCart() {
     mobileCartBarEl.classList.add('hidden');
   }
 
-  if (state.fulfillment === 'pickup') {
-    deliveryBannerEl.textContent = 'Takeaway pickup selected — no delivery fee.';
-  } else if (totals.qualifiesFreeDelivery) {
+  if (totals.qualifiesFreeDelivery) {
     deliveryBannerEl.textContent = 'Free delivery unlocked! (₹1,500+ order)';
   } else {
     const remaining = Math.max(0, FREE_DELIVERY_THRESHOLD - totals.subtotal);
     deliveryBannerEl.textContent = `Add ${fmt(remaining)} more to unlock free delivery.`;
   }
 
-  addressFieldEl.style.display = state.fulfillment === 'delivery' ? 'flex' : 'none';
-  guestAddressEl.required = state.fulfillment === 'delivery';
+  addressFieldEl.style.display = 'flex';
+  guestAddressEl.required = true;
 
   if (state.cart.length === 0) {
     cartItemsContainerEl.innerHTML = `
@@ -614,22 +612,22 @@ function getEnabledPaymentOptions() {
   }
   if (pay.codEnabled) {
     opts.push({
-      id: 'Cash on Delivery / Pickup',
-      label: 'Cash on Delivery / Pickup',
+      id: 'Cash on Delivery',
+      label: 'Cash on Delivery',
       sub: 'Pay in cash on arrival',
     });
   }
   if (pay.cardOnDeliveryEnabled) {
     opts.push({
-      id: 'Card on Delivery / Pickup',
-      label: 'Card on Delivery / Pickup',
+      id: 'Card on Delivery',
+      label: 'Card on Delivery',
       sub: 'Debit or Credit Card',
     });
   }
   if (opts.length === 0) {
     opts.push({
-      id: 'Cash on Delivery / Pickup',
-      label: 'Cash on Delivery / Pickup',
+      id: 'Cash on Delivery',
+      label: 'Cash on Delivery',
       sub: 'Pay in cash on arrival',
     });
   }
@@ -717,7 +715,7 @@ function renderPaymentOptions(totalAmount) {
   } else {
     upiDetailsBoxEl.innerHTML = `
       <div style="color: var(--text-muted-light);">
-        Scan &amp; pay <strong style="color: var(--gold-bright);">${fmt(totalAmount)}</strong> via Google Pay, PhonePe, or Paytm at pickup or delivery.
+        Scan &amp; pay <strong style="color: var(--gold-bright);">${fmt(totalAmount)}</strong> via Google Pay, PhonePe, or Paytm while ordering or on delivery.
       </div>
     `;
   }
@@ -943,10 +941,7 @@ function renderCustomerOrders() {
         })
         .join('');
 
-      const fulfillmentText =
-        order.fulfillment === 'delivery'
-          ? `Delivery${order.address ? ` · ${escapeHtml(order.address)}` : ''}`
-          : 'Takeaway Pickup';
+      const fulfillmentText = `Delivery${order.address ? ` · ${escapeHtml(order.address)}` : ''}`;
 
       return `
         <article class="customer-order-card">
@@ -1305,7 +1300,7 @@ function renderOrderStatusSteps(order) {
   const labels = [
     '1. Confirmed',
     '2. Preparing',
-    order.fulfillment === 'delivery' ? '3. Out for Delivery' : '3. Ready for Pickup',
+    '3. Out for Delivery',
     '4. Completed',
   ];
   return labels
@@ -1332,10 +1327,7 @@ function showReceiptModal(order) {
   receiptBodyEl.innerHTML = `
     <p style="color: var(--text-muted-light); font-size: 0.92rem;">
       Order <strong style="color: var(--gold-bright);">#${escapeHtml(order.id)}</strong> for <strong>${escapeHtml(order.guestName)}</strong>
-      (${order.fulfillment === 'delivery'
-      ? `Delivery to ${escapeHtml(order.address)}${order.landmark ? ` (${escapeHtml(order.landmark)})` : ''}`
-      : 'Takeaway Pickup'
-    }).
+      (${`Delivery to ${escapeHtml(order.address || 'your address')}${order.landmark ? ` (${escapeHtml(order.landmark)})` : ''}`}).
     </p>
 
     <div class="status-steps" id="receiptStatusSteps">
