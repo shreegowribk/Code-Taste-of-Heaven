@@ -1230,7 +1230,10 @@ a {
   position: fixed;
   bottom: 1.5rem;
   left: 50%;
-  transform: translateX(-50%) translateY(120%);
+  transform: translateX(-50%) translateY(calc(100% + 6rem));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
   background: var(--bg-card);
   border: 1px solid var(--gold);
   color: var(--text-light);
@@ -1240,11 +1243,14 @@ a {
   font-weight: 600;
   box-shadow: var(--shadow-lg);
   z-index: 95;
-  transition: transform 0.25s ease;
+  transition: transform 0.25s ease, opacity 0.2s ease, visibility 0.2s ease;
 }
 
 .toast.show {
   transform: translateX(-50%) translateY(0);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .mobile-cart-bar {
