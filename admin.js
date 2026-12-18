@@ -163,36 +163,82 @@ function initAdminControls() {
 }
 
 let audioCtx = null;
-function unlockAudio() {
+async function unlockAudio() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
+    if (!AudioCtx) return null;
     if (!audioCtx) audioCtx = new AudioCtx();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx.state === 'suspended') {
+      await audioCtx.resume();
+    }
+    return audioCtx;
   } catch {
-    // ignore audio restrictions
+    return null;
   }
 }
 
-function playOrderChime() {
+document.addEventListener('pointerdown', () => {
+  unlockAudio();
+}, { passive: true });
+
+async function playOrderChime() {
   if (!state.soundEnabled) return;
   try {
-    unlockAudio();
-    if (!audioCtx) return;
-    const now = audioCtx.currentTime;
-    const notes = [880, 1174.66, 1567.98]; // A5 -> D6 -> G6 pleasant kitchen bell
-    notes.forEach((freq, idx) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.11);
-      gain.gain.setValueAtTime(0.001, now + idx * 0.11);
-      gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.11 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.42);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now + idx * 0.11);
-      osc.stop(now + idx * 0.11 + 0.45);
+    const ctx = await unlockAudio();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    // Dynamics compressor + boosted master gain for clear, high-volume kitchen alerts without clipping
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.setValueAtTime(-14, now);
+    compressor.knee.setValueAtTime(6, now);
+    compressor.ratio.setValueAtTime(12, now);
+    compressor.attack.setValueAtTime(0.002, now);
+    compressor.release.setValueAtTime(0.15, now);
+
+    const masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(1.8, now);
+    masterGain.connect(compressor);
+    compressor.connect(ctx.destination);
+
+    // Double ascending bell burst (A5 -> C#6 -> E6 -> A6) with bright overtones for mobile & laptop speakers
+    const bursts = [0, 0.72];
+    const notes = [880, 1108.73, 1318.51, 1760];
+
+    bursts.forEach((burstOffset) => {
+      notes.forEach((freq, idx) => {
+        const start = now + burstOffset + idx * 0.11;
+        const duration = idx === notes.length - 1 ? 0.48 : 0.28;
+
+        const mainOsc = ctx.createOscillator();
+        const harmonicOsc = ctx.createOscillator();
+        const noteGain = ctx.createGain();
+        const harmonicGain = ctx.createGain();
+
+        mainOsc.type = 'triangle';
+        mainOsc.frequency.setValueAtTime(freq, start);
+
+        harmonicOsc.type = 'sine';
+        harmonicOsc.frequency.setValueAtTime(freq * 2, start);
+
+        noteGain.gain.setValueAtTime(0.001, start);
+        noteGain.gain.exponentialRampToValueAtTime(0.85, start + 0.015);
+        noteGain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+
+        harmonicGain.gain.setValueAtTime(0.001, start);
+        harmonicGain.gain.exponentialRampToValueAtTime(0.45, start + 0.012);
+        harmonicGain.gain.exponentialRampToValueAtTime(0.001, start + duration * 0.75);
+
+        mainOsc.connect(noteGain);
+        harmonicOsc.connect(harmonicGain);
+        noteGain.connect(masterGain);
+        harmonicGain.connect(masterGain);
+
+        mainOsc.start(start);
+        harmonicOsc.start(start);
+        mainOsc.stop(start + duration + 0.03);
+        harmonicOsc.stop(start + duration + 0.03);
+      });
     });
   } catch {
     // ignore audio errors
