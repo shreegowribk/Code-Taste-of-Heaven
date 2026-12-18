@@ -18,9 +18,17 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 8095;
-const DATA_DIR = path.join(__dirname, 'data');
+const HOST = process.env.HOST || '0.0.0.0';
+const DATA_DIR = process.env.DATA_DIR
+  ? path.resolve(process.env.DATA_DIR)
+  : path.join(__dirname, 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
-const UPLOAD_DIR = path.join(__dirname, 'assets', 'images', 'uploads');
+const RUNTIME_STATE_PATH = path.join(DATA_DIR, 'sessions.json');
+const UPLOAD_DIR = process.env.UPLOAD_DIR
+  ? path.resolve(process.env.UPLOAD_DIR)
+  : process.env.DATA_DIR
+    ? path.join(DATA_DIR, 'uploads')
+    : path.join(__dirname, 'assets', 'images', 'uploads');
 const SESSION_COOKIE = 'cth_session';
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
 const CUSTOMER_SESSION_COOKIE = 'cth_customer_session';
@@ -53,6 +61,59 @@ const customerOtps = new Map();
 const lastCustomerOtps = new Map();
 const OTP_TTL_MS = 1000 * 60 * 5; // 5 minutes
 const adminOrderStreams = new Set();
+
+function loadRuntimeState() {
+  try {
+    if (!fs.existsSync(RUNTIME_STATE_PATH)) return;
+    const raw = JSON.parse(fs.readFileSync(RUNTIME_STATE_PATH, 'utf8'));
+    const now = Date.now();
+    for (const [k, v] of Object.entries(raw.sessions || {})) {
+      if (v && v.expiresAt > now) sessions.set(k, v);
+    }
+    for (const [k, v] of Object.entries(raw.customerSessions || {})) {
+      if (v && v.expiresAt > now) customerSessions.set(k, v);
+    }
+    for (const [k, v] of Object.entries(raw.customerOtps || {})) {
+      if (v && v.expiresAt > now) customerOtps.set(k, v);
+    }
+  } catch (err) {
+    console.warn('Could not load runtime session state:', err.message);
+  }
+}
+
+function saveRuntimeState() {
+  try {
+    ensureDirectories();
+    const now = Date.now();
+    const prune = (map) => {
+      const out = {};
+      for (const [k, v] of map.entries()) {
+        if (v && v.expiresAt > now) out[k] = v;
+        else map.delete(k);
+      }
+      return out;
+    };
+    const payload = {
+      sessions: prune(sessions),
+      customerSessions: prune(customerSessions),
+      customerOtps: prune(customerOtps),
+    };
+    const tmpPath = `${RUNTIME_STATE_PATH}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(payload), 'utf8');
+    fs.renameSync(tmpPath, RUNTIME_STATE_PATH);
+  } catch (err) {
+    console.warn('Could not persist runtime session state:', err.message);
+  }
+}
+
+function buildCookieHeader(req, name, value, maxAgeSeconds) {
+  const isHttps =
+    String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase() === 'https' ||
+    Boolean(req.socket?.encrypted);
+  return `${name}=${encodeURIComponent(value)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${maxAgeSeconds}${
+    isHttps ? '; Secure' : ''
+  }`;
+}
 
 function generateFreshOtp(phoneKey) {
   const prev = lastCustomerOtps.get(phoneKey);
@@ -338,6 +399,11 @@ function saveDb(database) {
 }
 
 let db = loadOrInitDb();
+loadRuntimeState();
+
+setInterval(() => {
+  saveRuntimeState();
+}, 10 * 60 * 1000).unref();
 
 function formatOrderWhatsAppText(order) {
   const phones = order.altPhone ? `${order.phone} / Alt: ${order.altPhone}` : order.phone;
@@ -776,6 +842,17 @@ function priceOrderServerSide(body) {
 }
 
 function serveStaticFile(reqPath, res) {
+  if (reqPath.startsWith('/assets/images/uploads/')) {
+    const fileName = path.basename(reqPath.slice('/assets/images/uploads/'.length));
+    const uploadedPath = path.resolve(UPLOAD_DIR, fileName);
+    if (uploadedPath.startsWith(UPLOAD_DIR + path.sep) && fs.existsSync(uploadedPath)) {
+      const ext = path.extname(uploadedPath).toLowerCase();
+      res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+      fs.createReadStream(uploadedPath).pipe(res);
+      return;
+    }
+  }
+
   let cleanRel = reqPath.replace(/^\/+/, '');
   if (reqPath === '/') cleanRel = 'index.html';
   else if (reqPath === '/admin' || reqPath === '/admin/') cleanRel = 'admin.html';
@@ -818,6 +895,16 @@ const server = http.createServer(async (req, res) => {
   const method = (req.method || 'GET').toUpperCase();
 
   try {
+    if (method === 'GET' && (pathname === '/healthz' || pathname === '/api/health')) {
+      return sendJson(res, 200, {
+        ok: true,
+        status: 'healthy',
+        uptimeSeconds: Math.floor(process.uptime()),
+        menuCount: db.menuItems.length,
+        orderCount: db.orders.length,
+      });
+    }
+
     // Public Menu & Config API
     if (method === 'GET' && pathname === '/api/menu') {
       const visibleItems = db.menuItems.filter((item) => item.visible !== false);
@@ -938,6 +1025,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       customerOtps.delete(phoneKey);
+      saveRuntimeState();
       const code = generateFreshOtp(phoneKey);
       const nonce = crypto.randomBytes(6).toString('hex');
       const expiresAt = Date.now() + OTP_TTL_MS;
@@ -948,10 +1036,12 @@ const server = http.createServer(async (req, res) => {
         expiresAt,
         attempts: 0,
       });
+      saveRuntimeState();
 
       const smsResult = await sendCustomerOtpSms(phoneRaw, phoneKey, code);
       if (smsResult.configured && !smsResult.sent) {
         customerOtps.delete(phoneKey);
+      saveRuntimeState();
         console.warn(`[CUSTOMER OTP SMS FAILED] ${phoneRaw}: ${smsResult.reason}`);
         return sendJson(res, 502, { error: `Failed to send OTP SMS: ${smsResult.reason}` });
       }
@@ -993,6 +1083,7 @@ const server = http.createServer(async (req, res) => {
       const otpRecord = customerOtps.get(phoneKey);
       if (!otpRecord || otpRecord.expiresAt < Date.now()) {
         customerOtps.delete(phoneKey);
+      saveRuntimeState();
         return sendJson(res, 401, { error: 'OTP expired or not requested. Please request a new OTP.' });
       }
 
@@ -1000,6 +1091,7 @@ const server = http.createServer(async (req, res) => {
         otpRecord.attempts += 1;
         if (otpRecord.attempts >= 5) {
           customerOtps.delete(phoneKey);
+      saveRuntimeState();
           return sendJson(res, 429, { error: 'Too many invalid attempts. Please generate a new OTP.' });
         }
         const left = 5 - otpRecord.attempts;
@@ -1009,6 +1101,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       customerOtps.delete(phoneKey);
+      saveRuntimeState();
 
       let customer = db.customers.find((c) => c.phoneKey === phoneKey);
       if (!customer) {
@@ -1032,6 +1125,7 @@ const server = http.createServer(async (req, res) => {
         phoneKey: customer.phoneKey,
         expiresAt: Date.now() + CUSTOMER_SESSION_TTL_MS,
       });
+      saveRuntimeState();
 
       return sendJson(
         res,
@@ -1041,9 +1135,12 @@ const server = http.createServer(async (req, res) => {
           customer: { id: customer.id, name: customer.name || '', phone: customer.phone },
         },
         {
-          'Set-Cookie': `${CUSTOMER_SESSION_COOKIE}=${encodeURIComponent(
-            token
-          )}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${Math.floor(CUSTOMER_SESSION_TTL_MS / 1000)}`,
+          'Set-Cookie': buildCookieHeader(
+            req,
+            CUSTOMER_SESSION_COOKIE,
+            token,
+            Math.floor(CUSTOMER_SESSION_TTL_MS / 1000)
+          ),
         }
       );
     }
@@ -1057,13 +1154,14 @@ const server = http.createServer(async (req, res) => {
           customerOtps.delete(sess.phoneKey);
         }
         customerSessions.delete(token);
+        saveRuntimeState();
       }
       return sendJson(
         res,
         200,
         { authenticated: false, customer: null },
         {
-          'Set-Cookie': `${CUSTOMER_SESSION_COOKIE}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`,
+          'Set-Cookie': buildCookieHeader(req, CUSTOMER_SESSION_COOKIE, '', 0),
         }
       );
     }
@@ -1102,27 +1200,29 @@ const server = http.createServer(async (req, res) => {
 
       const token = crypto.randomBytes(32).toString('hex');
       sessions.set(token, { userId: db.admin.userId, expiresAt: Date.now() + SESSION_TTL_MS });
+      saveRuntimeState();
 
       return sendJson(
         res,
         200,
         { authenticated: true, userId: db.admin.userId },
         {
-          'Set-Cookie': `${SESSION_COOKIE}=${encodeURIComponent(
-            token
-          )}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`,
+          'Set-Cookie': buildCookieHeader(req, SESSION_COOKIE, token, Math.floor(SESSION_TTL_MS / 1000)),
         }
       );
     }
 
     if (method === 'POST' && pathname === '/api/admin/logout') {
       const cookies = parseCookies(req);
-      if (cookies[SESSION_COOKIE]) sessions.delete(cookies[SESSION_COOKIE]);
+      if (cookies[SESSION_COOKIE]) {
+        sessions.delete(cookies[SESSION_COOKIE]);
+        saveRuntimeState();
+      }
       return sendJson(
         res,
         200,
         { authenticated: false },
-        { 'Set-Cookie': `${SESSION_COOKIE}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0` }
+        { 'Set-Cookie': buildCookieHeader(req, SESSION_COOKIE, '', 0) }
       );
     }
 
@@ -1456,6 +1556,32 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
-  console.log(`Code Taste of Heaven server running at http://localhost:${PORT}`);
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 66000;
+
+function shutdownServer(signal) {
+  console.log(`[SERVER] Received ${signal}, saving state and shutting down cleanly...`);
+  saveRuntimeState();
+  for (const stream of adminOrderStreams) {
+    try {
+      stream.end();
+    } catch {
+      // ignore closed stream
+    }
+  }
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 3000).unref();
+}
+
+process.on('SIGTERM', () => shutdownServer('SIGTERM'));
+process.on('SIGINT', () => shutdownServer('SIGINT'));
+process.on('uncaughtException', (err) => {
+  console.error('[UNCAUGHT EXCEPTION]', err);
+});
+process.on('unhandledRejection', (reason) => {
+  console.error('[UNHANDLED REJECTION]', reason);
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`Code Taste of Heaven server running on http://${HOST}:${PORT}`);
 });
