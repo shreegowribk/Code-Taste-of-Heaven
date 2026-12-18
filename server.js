@@ -499,9 +499,10 @@ function parseCookies(req) {
 }
 
 function normalizePhone(raw) {
-  const digits = String(raw || '').replace(/[^0-9]/g, '');
-  if (digits.length > 10 && digits.startsWith('91')) return digits.slice(2);
-  if (digits.length > 10 && digits.startsWith('0')) return digits.slice(1);
+  let digits = String(raw || '').replace(/[^0-9]/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+  if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1);
   return digits;
 }
 
@@ -932,18 +933,19 @@ const server = http.createServer(async (req, res) => {
       const body = await readJsonBody(req);
       const phoneRaw = String(body.phone || '').trim();
       const phoneKey = normalizePhone(phoneRaw);
-      if (phoneKey.length < 10) {
+      if (phoneKey.length < 10 || phoneKey.length > 13) {
         return sendJson(res, 400, { error: 'Please enter a valid 10-digit phone number.' });
       }
 
       customerOtps.delete(phoneKey);
       const code = generateFreshOtp(phoneKey);
       const nonce = crypto.randomBytes(6).toString('hex');
+      const expiresAt = Date.now() + OTP_TTL_MS;
       customerOtps.set(phoneKey, {
         code,
         nonce,
         phoneRaw,
-        expiresAt: Date.now() + OTP_TTL_MS,
+        expiresAt,
         attempts: 0,
       });
 
@@ -956,7 +958,7 @@ const server = http.createServer(async (req, res) => {
 
       console.log(
         `[CUSTOMER OTP] ${phoneRaw} (${phoneKey}) -> ${code} (SMS: ${
-          smsResult.sent ? smsResult.provider : 'pending gateway setup'
+          smsResult.sent ? smsResult.provider : 'on-screen delivery'
         })`
       );
 
@@ -966,6 +968,7 @@ const server = http.createServer(async (req, res) => {
         smsSent: Boolean(smsResult.sent),
         provider: smsResult.sent ? smsResult.provider : null,
         nonce,
+        expiresAt,
         expiresInSeconds: Math.floor(OTP_TTL_MS / 1000),
       };
       if (!smsResult.sent) {
@@ -980,7 +983,7 @@ const server = http.createServer(async (req, res) => {
       const phoneKey = normalizePhone(phoneRaw);
       const submittedOtp = String(body.otp || '').replace(/\D/g, '');
 
-      if (phoneKey.length < 10) {
+      if (phoneKey.length < 10 || phoneKey.length > 13) {
         return sendJson(res, 400, { error: 'Please enter a valid 10-digit phone number.' });
       }
       if (submittedOtp.length !== 6) {
@@ -997,9 +1000,12 @@ const server = http.createServer(async (req, res) => {
         otpRecord.attempts += 1;
         if (otpRecord.attempts >= 5) {
           customerOtps.delete(phoneKey);
-          return sendJson(res, 429, { error: 'Too many invalid attempts. Please request a new OTP.' });
+          return sendJson(res, 429, { error: 'Too many invalid attempts. Please generate a new OTP.' });
         }
-        return sendJson(res, 401, { error: 'Invalid OTP. Please check and try again.' });
+        const left = 5 - otpRecord.attempts;
+        return sendJson(res, 401, {
+          error: `Incorrect OTP. ${left} attempt${left === 1 ? '' : 's'} left.`,
+        });
       }
 
       customerOtps.delete(phoneKey);

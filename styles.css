@@ -1776,6 +1776,39 @@ body.auth-locked .otp-gate-overlay {
   color: var(--text-muted-light);
 }
 
+.otp-input-hint {
+  font-size: 0.76rem;
+  color: var(--text-muted-light);
+  margin-top: 0.2rem;
+}
+
+.otp-autofill-btn {
+  margin-top: 0.2rem;
+  padding: 0.34rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(214, 164, 86, 0.55);
+  background: rgba(214, 164, 86, 0.16);
+  color: var(--gold-bright);
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: all var(--transition);
+}
+
+.otp-autofill-btn:hover {
+  background: rgba(214, 164, 86, 0.28);
+}
+
+.otp-expiry-timer {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.otp-expiry-timer.expired {
+  color: #eb8470;
+}
+
 .otp-code-input {
   text-align: center;
   font-size: 1.3rem !important;

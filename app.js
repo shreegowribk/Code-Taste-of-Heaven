@@ -204,6 +204,8 @@ const changeOtpPhoneBtnEl = document.getElementById('changeOtpPhoneBtn');
 const otpSmsStatusNoteEl = document.getElementById('otpSmsStatusNote');
 const generatedOtpBannerEl = document.getElementById('generatedOtpBanner');
 const generatedOtpCodeEl = document.getElementById('generatedOtpCode');
+const autoFillOtpBtnEl = document.getElementById('autoFillOtpBtn');
+const otpExpiryTimerEl = document.getElementById('otpExpiryTimer');
 const otpCodeInputEl = document.getElementById('otpCodeInput');
 const verifyOtpBtnEl = document.getElementById('verifyOtpBtn');
 const resendOtpBtnEl = document.getElementById('resendOtpBtn');
@@ -758,7 +760,52 @@ function prefillCheckoutFromCustomer() {
   }
 }
 
+let otpCountdownTimer = null;
+let currentFallbackOtp = '';
+
+function stopOtpCountdown() {
+  if (otpCountdownTimer) {
+    clearInterval(otpCountdownTimer);
+    otpCountdownTimer = null;
+  }
+}
+
+function startOtpCountdown(expiresAtMs) {
+  stopOtpCountdown();
+  const resendReadyAt = Date.now() + 15000;
+
+  const renderTick = () => {
+    const now = Date.now();
+    const remainSec = Math.max(0, Math.ceil((expiresAtMs - now) / 1000));
+    const mins = String(Math.floor(remainSec / 60)).padStart(2, '0');
+    const secs = String(remainSec % 60).padStart(2, '0');
+
+    if (remainSec > 0) {
+      otpExpiryTimerEl.classList.remove('expired');
+      otpExpiryTimerEl.textContent = `Valid for ${mins}:${secs}`;
+    } else {
+      otpExpiryTimerEl.classList.add('expired');
+      otpExpiryTimerEl.textContent = 'Expired — resend OTP';
+      stopOtpCountdown();
+    }
+
+    const resendSec = Math.max(0, Math.ceil((resendReadyAt - now) / 1000));
+    if (resendSec > 0) {
+      resendOtpBtnEl.disabled = true;
+      resendOtpBtnEl.textContent = `Resend Fresh OTP (${resendSec}s)`;
+    } else {
+      resendOtpBtnEl.disabled = false;
+      resendOtpBtnEl.textContent = 'Resend Fresh OTP';
+    }
+  };
+
+  renderTick();
+  otpCountdownTimer = setInterval(renderTick, 1000);
+}
+
 function resetOtpGateToPhoneStep() {
+  stopOtpCountdown();
+  currentFallbackOtp = '';
   state.otpPendingPhone = '';
   otpGateErrorEl.textContent = '';
   otpPhoneFormEl.style.display = 'flex';
@@ -768,6 +815,10 @@ function resetOtpGateToPhoneStep() {
   otpSmsStatusNoteEl.textContent = '';
   generatedOtpBannerEl.style.display = 'none';
   generatedOtpCodeEl.textContent = '------';
+  otpExpiryTimerEl.classList.remove('expired');
+  otpExpiryTimerEl.textContent = 'Valid for 05:00';
+  resendOtpBtnEl.disabled = false;
+  resendOtpBtnEl.textContent = 'Resend Fresh OTP';
 }
 
 function applyCustomerAuthUi() {
@@ -798,7 +849,8 @@ async function sendOtpForPhone(phone) {
   otpGateErrorEl.textContent = '';
   sendOtpBtnEl.disabled = true;
   resendOtpBtnEl.disabled = true;
-  sendOtpBtnEl.textContent = 'Sending OTP...';
+  sendOtpBtnEl.textContent = 'Generating OTP...';
+  resendOtpBtnEl.textContent = 'Generating New OTP...';
   try {
     const res = await api('/api/customer/send-otp', {
       method: 'POST',
@@ -808,26 +860,31 @@ async function sendOtpForPhone(phone) {
     otpSentPhoneLabelEl.textContent = state.otpPendingPhone;
 
     if (res.smsSent) {
+      currentFallbackOtp = '';
       otpSmsStatusNoteEl.textContent = `Fresh 6-digit OTP sent via SMS to ${state.otpPendingPhone}.`;
       otpSmsStatusNoteEl.style.display = 'block';
       generatedOtpBannerEl.style.display = 'none';
       generatedOtpCodeEl.textContent = '------';
     } else {
+      currentFallbackOtp = res.fallbackOtp || '';
       otpSmsStatusNoteEl.style.display = 'none';
-      generatedOtpCodeEl.textContent = res.fallbackOtp || '------';
-      generatedOtpBannerEl.style.display = res.fallbackOtp ? 'flex' : 'none';
+      generatedOtpCodeEl.textContent = currentFallbackOtp || '------';
+      generatedOtpBannerEl.style.display = currentFallbackOtp ? 'flex' : 'none';
     }
 
     otpPhoneFormEl.style.display = 'none';
     otpVerifyFormEl.style.display = 'flex';
     otpCodeInputEl.value = '';
+    const expiresAtMs = res.expiresAt || Date.now() + (res.expiresInSeconds || 300) * 1000;
+    startOtpCountdown(expiresAtMs);
     otpCodeInputEl.focus();
   } catch (err) {
-    otpGateErrorEl.textContent = err.message || 'Unable to send OTP.';
+    otpGateErrorEl.textContent = err.message || 'Unable to generate OTP.';
+    resendOtpBtnEl.disabled = false;
+    resendOtpBtnEl.textContent = 'Resend Fresh OTP';
   } finally {
     sendOtpBtnEl.disabled = false;
-    resendOtpBtnEl.disabled = false;
-    sendOtpBtnEl.textContent = 'Send OTP';
+    sendOtpBtnEl.textContent = 'Generate OTP';
   }
 }
 
@@ -1625,6 +1682,20 @@ otpPhoneFormEl.addEventListener('submit', async (e) => {
   await sendOtpForPhone(phone);
 });
 
+otpCodeInputEl.addEventListener('input', () => {
+  const cleaned = otpCodeInputEl.value.replace(/\D/g, '').slice(0, 6);
+  if (otpCodeInputEl.value !== cleaned) {
+    otpCodeInputEl.value = cleaned;
+  }
+});
+
+autoFillOtpBtnEl.addEventListener('click', () => {
+  if (!currentFallbackOtp) return;
+  otpCodeInputEl.value = currentFallbackOtp;
+  otpGateErrorEl.textContent = '';
+  verifyOtpBtnEl.focus();
+});
+
 changeOtpPhoneBtnEl.addEventListener('click', () => {
   resetOtpGateToPhoneStep();
   otpPhoneInputEl.focus();
@@ -1633,7 +1704,7 @@ changeOtpPhoneBtnEl.addEventListener('click', () => {
 resendOtpBtnEl.addEventListener('click', async () => {
   if (!state.otpPendingPhone) return;
   await sendOtpForPhone(state.otpPendingPhone);
-  showToast('New OTP generated');
+  showToast('Fresh OTP generated');
 });
 
 otpVerifyFormEl.addEventListener('submit', async (e) => {

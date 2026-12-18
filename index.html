@@ -36,16 +36,17 @@
         </div>
 
         <p class="otp-gate-subtitle" id="otpGateSubtitle">
-          Enter your phone number to receive a fresh one-time passcode (OTP) via SMS and view our menu.
+          Enter your 10-digit phone number to generate a 6-digit verification OTP and view our menu.
         </p>
 
         <form id="otpPhoneForm" class="otp-gate-form">
           <div class="field">
             <label for="otpPhoneInput">Phone Number *</label>
             <input type="tel" id="otpPhoneInput" inputmode="numeric" required autocomplete="tel" />
+            <small class="otp-input-hint">Use your 10-digit mobile number (or with +91).</small>
           </div>
           <button type="submit" class="btn-primary" id="sendOtpBtn" style="width: 100%;">
-            Send OTP
+            Generate OTP
           </button>
         </form>
 
@@ -58,13 +59,16 @@
           <p id="otpSmsStatusNote" style="display: none; margin: 0; font-size: 0.86rem; color: #7bd696; text-align: center;"></p>
 
           <div class="otp-generated-banner" id="generatedOtpBanner">
-            <span class="otp-generated-label">Temporary OTP (SMS Not Connected Yet)</span>
+            <span class="otp-generated-label">Your Verification OTP</span>
             <strong class="otp-code-pill" id="generatedOtpCode">------</strong>
-            <span class="otp-generated-note">Enter this 6-digit code below (valid 5 mins)</span>
+            <button type="button" class="otp-autofill-btn" id="autoFillOtpBtn">Tap to Auto-Fill OTP</button>
           </div>
 
           <div class="field">
-            <label for="otpCodeInput">Enter 6-Digit OTP *</label>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
+              <label for="otpCodeInput" style="margin: 0;">Enter 6-Digit OTP *</label>
+              <span class="otp-expiry-timer" id="otpExpiryTimer">Valid for 05:00</span>
+            </div>
             <input
               type="text"
               id="otpCodeInput"
@@ -81,7 +85,7 @@
           </button>
 
           <button type="button" class="btn-secondary" id="resendOtpBtn" style="width: 100%; padding: 0.65rem;">
-            Resend OTP
+            Resend Fresh OTP
           </button>
         </form>
 
