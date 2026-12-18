@@ -10,7 +10,7 @@ const state = {
   adminOrders: [],
   validOrderStatuses: ['Confirmed', 'Preparing', 'Ready / Out for Delivery', 'Completed'],
   authenticated: false,
-  activeTab: 'menu',
+  activeTab: null,
   editingDishId: null,
   soundEnabled: true,
   unreadOrders: 0,
@@ -467,9 +467,11 @@ function setView(authenticated) {
   notifyBtnEl.style.display = authenticated ? 'inline-flex' : 'none';
 
   if (authenticated) {
+    setAdminTab(null);
     updateNotifyButtonLabel();
     connectOrderStream();
   } else {
+    setAdminTab(null);
     disconnectOrderStream();
     alertBannerEl.style.display = 'none';
     state.unreadOrders = 0;
@@ -483,10 +485,14 @@ function setView(authenticated) {
 }
 
 function setAdminTab(tab) {
-  state.activeTab = tab;
+  state.activeTab = tab || null;
   document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.adminTab === tab);
+    btn.classList.toggle('active', Boolean(tab) && btn.dataset.adminTab === tab);
   });
+  const emptyStageEl = document.getElementById('adminEmptyStage');
+  if (emptyStageEl) {
+    emptyStageEl.style.display = tab ? 'none' : 'block';
+  }
   document.getElementById('adminTabMenu').style.display = tab === 'menu' ? 'block' : 'none';
   document.getElementById('adminTabOrders').style.display = tab === 'orders' ? 'block' : 'none';
   document.getElementById('adminTabAccount').style.display = tab === 'account' ? 'block' : 'none';

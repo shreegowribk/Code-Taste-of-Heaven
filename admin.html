@@ -156,16 +156,24 @@
             </div>
           </div>
 
-          <div class="admin-tabs" role="tablist">
-            <button type="button" class="category-tab active" data-admin-tab="menu" id="adminTabMenuBtn">Menu Studio</button>
-            <button type="button" class="category-tab" data-admin-tab="orders" id="adminTabOrdersBtn">
-              Live Orders <span class="admin-tab-count" id="adminOrdersCount">0</span>
-            </button>
-            <button type="button" class="category-tab" data-admin-tab="account" id="adminTabAccountBtn">Payments, Alerts &amp; Account</button>
-          </div>
+          <div class="admin-workspace">
+            <aside class="admin-sidebar" aria-label="Admin Navigation">
+              <span class="menu-sidebar-title">Controls</span>
+              <div class="admin-tabs" role="tablist">
+                <button type="button" class="category-tab" data-admin-tab="menu" id="adminTabMenuBtn">Menu Studio</button>
+                <button type="button" class="category-tab" data-admin-tab="orders" id="adminTabOrdersBtn">
+                  <span>Live Orders</span>
+                  <span class="admin-tab-count" id="adminOrdersCount">0</span>
+                </button>
+                <button type="button" class="category-tab" data-admin-tab="account" id="adminTabAccountBtn">Payments, Alerts &amp; Account</button>
+              </div>
+            </aside>
 
-          <!-- Menu Studio Tab -->
-          <div id="adminTabMenu" class="admin-tab-panel">
+            <div class="admin-workspace-main">
+              <div id="adminEmptyStage" class="admin-empty-stage" aria-hidden="true"></div>
+
+              <!-- Menu Studio Tab -->
+              <div id="adminTabMenu" class="admin-tab-panel" style="display: none;">
             <p class="admin-subtitle" style="margin-top: 0;">
               Add, customize, hide, or remove dishes. Customers only see dishes marked <strong>Visible</strong> on the storefront.
             </p>
@@ -491,6 +499,8 @@
                 <p class="admin-login-error" id="adminPasswordMsg"></p>
                 <button type="submit" class="btn-primary">Update Password</button>
               </form>
+            </div>
+          </div>
             </div>
           </div>
         </section>
