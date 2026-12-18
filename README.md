@@ -2,6 +2,13 @@
 
 Cloud kitchen online ordering web application and private kitchen dashboard for **Code Taste of Heaven** (Bengaluru).
 
+## Live Links
+
+- **Live Storefront:** https://nato-algebra-factor-counting.trycloudflare.com
+- **Admin Portal (Password Protected):** https://nato-algebra-factor-counting.trycloudflare.com/admin
+
+*(Temporary Cloudflare tunnel links are active while the host server is running. Deploy to Render below for a permanent 24/7 URL.)*
+
 ## Deploy 24/7 to Render
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/shreegowribk/Code-Taste-of-Heaven)
