@@ -16,6 +16,8 @@ const state = {
   unreadOrders: 0,
   orderStream: null,
   whatsappPhone: '919148946374',
+  selectedDayKey: '',
+  filterOrdersByDay: false,
 };
 
 const DEFAULT_TITLE = 'Admin Portal — Code Taste of Heaven';
@@ -136,6 +138,15 @@ const liveStorefrontLinkEl = document.getElementById('adminLiveStorefrontLink');
 const livePortalLinkEl = document.getElementById('adminLivePortalLink');
 const copyStorefrontUrlBtnEl = document.getElementById('copyStorefrontUrlBtn');
 const copyAdminPortalUrlBtnEl = document.getElementById('copyAdminPortalUrlBtn');
+const dailyOrdersLabelEl = document.getElementById('adminDailyOrdersLabel');
+const dailyOrderCountEl = document.getElementById('adminDailyOrderCount');
+const dailyOrdersSubEl = document.getElementById('adminDailyOrdersSub');
+const dailyAmountLabelEl = document.getElementById('adminDailyAmountLabel');
+const dailyRevenueAmountEl = document.getElementById('adminDailyRevenueAmount');
+const dailyPaymentSubEl = document.getElementById('adminDailyPaymentSub');
+const dailyDateInputEl = document.getElementById('adminDailyDateInput');
+const dailyTodayBtnEl = document.getElementById('adminDailyTodayBtn');
+const filterByDayCheckboxEl = document.getElementById('adminFilterByDayCheckbox');
 
 let toastTimer = null;
 function showToast(message) {
@@ -168,8 +179,62 @@ async function copyUrlWithToast(url, label) {
   }
 }
 
+function getLocalDateKey(input = new Date()) {
+  const dt = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(dt.getTime())) return '';
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function formatDayBadgeLabel(dayKey) {
+  const todayKey = getLocalDateKey(new Date());
+  if (dayKey === todayKey) return 'Today';
+  const [y, m, d] = String(dayKey || '').split('-').map(Number);
+  if (!y || !m || !d) return dayKey;
+  return new Date(y, m - 1, d).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function renderDailyOrderSummary() {
+  const todayKey = getLocalDateKey(new Date());
+  if (!state.selectedDayKey) {
+    state.selectedDayKey = todayKey;
+  }
+  if (dailyDateInputEl && dailyDateInputEl.value !== state.selectedDayKey) {
+    dailyDateInputEl.value = state.selectedDayKey;
+  }
+
+  const dayOrders = state.adminOrders.filter(
+    (order) => getLocalDateKey(order.createdAt || order.placedAt) === state.selectedDayKey
+  );
+  const dayTotal = dayOrders.reduce((sum, order) => sum + (Number(order.totals?.total) || 0), 0);
+  const paidTotal = dayOrders
+    .filter((o) => o.paymentStatus === 'Paid')
+    .reduce((sum, o) => sum + (Number(o.totals?.total) || 0), 0);
+  const pendingTotal = Math.max(0, dayTotal - paidTotal);
+
+  const labelSuffix = formatDayBadgeLabel(state.selectedDayKey);
+  dailyOrdersLabelEl.textContent = `Orders (${labelSuffix})`;
+  dailyOrderCountEl.textContent = String(dayOrders.length);
+  dailyOrdersSubEl.textContent = `${state.adminOrders.length} all-time total`;
+
+  dailyAmountLabelEl.textContent = `Amount (${labelSuffix})`;
+  dailyRevenueAmountEl.textContent = fmt(dayTotal);
+  dailyPaymentSubEl.textContent = `Paid: ${fmt(paidTotal)} · Pending: ${fmt(pendingTotal)}`;
+
+  return dayOrders;
+}
+
 function initAdminControls() {
   updateLiveAdminLinks();
+  state.selectedDayKey = getLocalDateKey(new Date());
+  if (dailyDateInputEl) dailyDateInputEl.value = state.selectedDayKey;
+  renderDailyOrderSummary();
   const editableCategories = CATEGORIES.filter((c) => c.id !== 'all');
   dishCategoryEl.innerHTML = editableCategories
     .map((c) => `<option value="${c.id}">${c.label}</option>`)
@@ -544,19 +609,29 @@ function renderInventory() {
 }
 
 function renderOrders() {
-  ordersCountEl.textContent = state.adminOrders.length;
+  const dayOrders = renderDailyOrderSummary();
+  const visibleOrders = state.filterOrdersByDay ? dayOrders : state.adminOrders;
+  ordersCountEl.textContent = visibleOrders.length;
 
-  if (state.adminOrders.length === 0) {
+  if (visibleOrders.length === 0) {
     ordersListEl.innerHTML = `
       <div class="empty-state" style="padding: 2rem 1rem;">
-        <h3 style="font-size: 1.25rem;">No incoming orders yet</h3>
-        <p style="font-size: 0.86rem; margin-bottom: 0;">Orders placed by guests on the storefront will appear here.</p>
+        <h3 style="font-size: 1.25rem;">${
+          state.filterOrdersByDay
+            ? `No orders on ${escapeHtml(formatDayBadgeLabel(state.selectedDayKey))}`
+            : 'No incoming orders yet'
+        }</h3>
+        <p style="font-size: 0.86rem; margin-bottom: 0;">${
+          state.filterOrdersByDay
+            ? 'Uncheck "Show only this day" or pick another date above to view other orders.'
+            : 'Orders placed by guests on the storefront will appear here.'
+        }</p>
       </div>
     `;
     return;
   }
 
-  ordersListEl.innerHTML = state.adminOrders
+  ordersListEl.innerHTML = visibleOrders
     .map((order) => {
       const itemsText = order.items
         .map((i) => {
@@ -565,7 +640,9 @@ function renderOrders() {
         })
         .join(' · ');
 
-      const timeStr = new Date(order.createdAt).toLocaleTimeString('en-IN', {
+      const timeStr = new Date(order.createdAt || order.placedAt).toLocaleString('en-IN', {
+        day: '2-digit',
+        month: 'short',
         hour: '2-digit',
         minute: '2-digit',
       });
@@ -1237,4 +1314,20 @@ copyStorefrontUrlBtnEl?.addEventListener('click', () => {
 
 copyAdminPortalUrlBtnEl?.addEventListener('click', () => {
   copyUrlWithToast(`${window.location.origin}/admin`, 'Admin Portal link');
+});
+
+dailyDateInputEl?.addEventListener('change', () => {
+  state.selectedDayKey = dailyDateInputEl.value || getLocalDateKey(new Date());
+  renderOrders();
+});
+
+dailyTodayBtnEl?.addEventListener('click', () => {
+  state.selectedDayKey = getLocalDateKey(new Date());
+  if (dailyDateInputEl) dailyDateInputEl.value = state.selectedDayKey;
+  renderOrders();
+});
+
+filterByDayCheckboxEl?.addEventListener('change', () => {
+  state.filterOrdersByDay = filterByDayCheckboxEl.checked;
+  renderOrders();
 });

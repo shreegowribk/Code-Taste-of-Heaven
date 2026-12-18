@@ -107,6 +107,30 @@
             </div>
           </div>
 
+          <div class="admin-daily-summary" aria-label="Daily Orders Summary">
+            <div class="admin-kpi-card">
+              <span class="admin-kpi-label" id="adminDailyOrdersLabel">Orders Today</span>
+              <strong class="admin-kpi-value" id="adminDailyOrderCount">0</strong>
+              <span class="admin-kpi-sub" id="adminDailyOrdersSub">0 all-time total</span>
+            </div>
+            <div class="admin-kpi-card">
+              <span class="admin-kpi-label" id="adminDailyAmountLabel">Total Amount Today</span>
+              <strong class="admin-kpi-value" id="adminDailyRevenueAmount">₹0</strong>
+              <span class="admin-kpi-sub" id="adminDailyPaymentSub">Paid: ₹0 · Pending: ₹0</span>
+            </div>
+            <div class="admin-kpi-card admin-kpi-date-card">
+              <label for="adminDailyDateInput" class="admin-kpi-label">Select Date</label>
+              <div class="admin-daily-date-controls">
+                <input type="date" id="adminDailyDateInput" aria-label="Select date for daily summary" />
+                <button type="button" class="admin-mini-btn" id="adminDailyTodayBtn">Today</button>
+              </div>
+              <label class="admin-visibility-toggle" style="margin-top: 0.35rem; font-size: 0.78rem;">
+                <input type="checkbox" id="adminFilterByDayCheckbox" />
+                <span>Show only this day in Live Orders</span>
+              </label>
+            </div>
+          </div>
+
           <div id="newOrderAlertBanner" class="order-alert-banner" style="display: none;" role="alert">
             <div class="order-alert-copy">
               <strong id="newOrderAlertTitle">New Order Received!</strong>
