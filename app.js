@@ -1052,7 +1052,7 @@ function updatePinnedLocationBadge() {
   const gmaps = `https://maps.google.com/?q=${lat},${lng}`;
   pinnedLocationStatusEl.style.display = 'flex';
   pinnedLocationStatusEl.innerHTML = `
-    <span>Pinned on map (${lat.toFixed(4)}, ${lng.toFixed(4)})</span>
+    <span>Current location chosen (${lat.toFixed(4)}, ${lng.toFixed(4)})</span>
     <a href="${gmaps}" target="_blank" rel="noopener" style="text-decoration: underline;">View Pin</a>
   `;
 }
@@ -1119,35 +1119,57 @@ async function openMapPickerModal() {
   await setMapPin(state.tempMapCoords.lat, state.tempMapCoords.lng, guestAddressEl.value.trim() || null);
 }
 
-function requestUserLocation(onSuccess) {
+function getPositionWithFallback() {
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(resolve, (err) => {
+      // Retry with standard network/Wi-Fi location if high-accuracy GPS times out or is unavailable
+      if (err && (err.code === 2 || err.code === 3)) {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: false,
+          timeout: 12000,
+          maximumAge: 300000,
+        });
+      } else {
+        reject(err);
+      }
+    }, {
+      enableHighAccuracy: true,
+      timeout: 8000,
+      maximumAge: 60000,
+    });
+  });
+}
+
+async function requestUserLocation(onSuccess) {
   if (!navigator.geolocation) {
     showToast('Geolocation is not supported by your browser.');
     return;
   }
+  if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+    showToast('Location access requires HTTPS. Please open the HTTPS site link.');
+    return;
+  }
+
   useMyLocationBtnEl.disabled = true;
   mapGpsBtnEl.disabled = true;
-  useMyLocationBtnEl.textContent = 'Locating...';
+  useMyLocationBtnEl.textContent = 'Detecting Location...';
+  mapGpsBtnEl.textContent = 'Locating...';
 
-  navigator.geolocation.getCurrentPosition(
-    async (pos) => {
-      const lat = pos.coords.latitude;
-      const lng = pos.coords.longitude;
-      try {
-        await onSuccess(lat, lng);
-      } finally {
-        useMyLocationBtnEl.disabled = false;
-        mapGpsBtnEl.disabled = false;
-        useMyLocationBtnEl.textContent = 'Use My Location';
-      }
-    },
-    () => {
-      useMyLocationBtnEl.disabled = false;
-      mapGpsBtnEl.disabled = false;
-      useMyLocationBtnEl.textContent = 'Use My Location';
-      showToast('Location access denied or unavailable. Please choose on the map or type your address.');
-    },
-    { enableHighAccuracy: true, timeout: 10000 }
-  );
+  try {
+    const pos = await getPositionWithFallback();
+    await onSuccess(pos.coords.latitude, pos.coords.longitude);
+  } catch (err) {
+    if (err && err.code === 1) {
+      showToast('Location permission denied. Allow location access or click "Choose on Map".');
+    } else {
+      showToast('Could not detect current location. Try "Choose on Map" or type your address.');
+    }
+  } finally {
+    useMyLocationBtnEl.disabled = false;
+    mapGpsBtnEl.disabled = false;
+    useMyLocationBtnEl.textContent = 'Choose My Current Location';
+    mapGpsBtnEl.textContent = 'Use GPS';
+  }
 }
 
 async function runMapSearch() {
@@ -1554,11 +1576,20 @@ document.addEventListener('keydown', (e) => {
 // Location & Map Picker Listeners
 useMyLocationBtnEl.addEventListener('click', () => {
   requestUserLocation(async (lat, lng) => {
-    const addr = await reverseGeocode(lat, lng);
     state.deliveryLocation = { lat, lng };
+    state.tempMapCoords = { lat, lng };
+    updatePinnedLocationBadge();
+    if (state.leafletMap && state.leafletMarker) {
+      state.leafletMarker.setLatLng([lat, lng]);
+      state.leafletMap.setView([lat, lng], 16);
+    }
+    useMyLocationBtnEl.textContent = 'Getting Address...';
+    const addr = await reverseGeocode(lat, lng);
+    state.tempMapAddress = addr;
     guestAddressEl.value = addr;
     updatePinnedLocationBadge();
-    showToast('Location detected and address filled!');
+    guestLandmarkEl.focus();
+    showToast('Current location chosen!');
   });
 });
 
